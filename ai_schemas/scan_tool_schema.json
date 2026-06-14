@@ -1,0 +1,27 @@
+{
+    "name": "run_swiftproxy_scan",
+    "description": "Execute a headless automated security scan against a target web application using SwiftProxy Security Suite.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "target": {
+                "type": "string",
+                "description": "The base URL of the target application to scan (e.g., https://example.com/api/v1)"
+            },
+            "config": {
+                "type": "string",
+                "description": "Optional absolute path to a config.json file defining the scan scope, depth, and vulnerability checks."
+            },
+            "report_format": {
+                "type": "string",
+                "enum": ["json", "sarif"],
+                "description": "The format of the security report to generate. Default is sarif."
+            },
+            "out": {
+                "type": "string",
+                "description": "The file path where the report should be saved (e.g., ./report.sarif)."
+            }
+        },
+        "required": ["target"]
+    }
+}

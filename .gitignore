@@ -1,0 +1,29 @@
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Test and tooling caches
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Local editor settings
+.vscode/*
+!.vscode/settings.json
+
+# Local secrets and runtime data
+.env
+data/*.db
+*.db
+report*.sarif
+report*.json
+myinfoandtext.txt
+# OS files
+.DS_Store
+Thumbs.db
