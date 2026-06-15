@@ -836,7 +836,7 @@ class ProxyTab(QWidget):
                 self.whitelist_list.addItem(f"[{r_type}] {r_val}")
             
     def _prompt_add_whitelist(self):
-        from PyQt6.QtWidgets import QDialog, QComboBox, QDialogButtonBox, QFormLayout
+        from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout
         dialog = QDialog(self)
         dialog.setWindowTitle(_("Add Whitelist Rule"))
         layout = QFormLayout(dialog)
@@ -1105,7 +1105,7 @@ class ProxyTab(QWidget):
             QMessageBox.information(self, _("Export HAR"), _("No requests to export."))
             return
             
-        file_path, _ = QFileDialog.getSaveFileName(self, _("Export HAR"), "proxy_history.har", "HAR Files (*.har);;All Files (*)")
+        file_path, _ext = QFileDialog.getSaveFileName(self, _("Export HAR"), "proxy_history.har", "HAR Files (*.har);;All Files (*)")
         if file_path:
             try:
                 har_data = build_har_export(visible_entries)

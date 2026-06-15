@@ -3,8 +3,6 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QBrush
 from PyQt6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
     QDialog,
     QFormLayout,
     QHBoxLayout,

@@ -4,7 +4,6 @@ Handles communication with AI providers using OpenAI-compatible APIs.
 """
 
 import json
-import os
 from typing import Callable
 from PyQt6.QtCore import QObject, pyqtSignal, QThread
 from litellm import completion

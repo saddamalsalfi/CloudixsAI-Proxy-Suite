@@ -3,11 +3,9 @@ SwiftProxy Security Suite - Certificate Management Utilities
 Handles mitmproxy CA certificate generation, installation, and trust setup.
 """
 
-import os
 import sys
 import subprocess
 import shutil
-import ctypes
 from pathlib import Path
 from core.logging_utils import get_logger
 
@@ -152,7 +150,6 @@ def generate_ca_certificate() -> bool:
     # Method 2: Try running mitmproxy in background to trigger auto-generation
     try:
         import threading
-        import time
 
         def _generate():
             try:

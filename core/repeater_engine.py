@@ -6,7 +6,6 @@ Parses raw HTTP requests, sends them, and returns formatted responses.
 import requests
 import time
 import urllib3
-from urllib.parse import urlparse
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 

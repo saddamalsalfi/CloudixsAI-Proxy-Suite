@@ -5,8 +5,7 @@ Detects: Missing security headers, info disclosures, misconfigurations, CORS, JW
 """
 
 import re
-import json
-from PyQt6.QtCore import QObject, pyqtSignal, QThread
+from PyQt6.QtCore import QObject, pyqtSignal
 
 
 # ═══════════════════════════════════════════════════════════════

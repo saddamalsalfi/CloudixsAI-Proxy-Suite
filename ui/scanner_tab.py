@@ -10,10 +10,9 @@ from PyQt6.QtWidgets import (
     QGridLayout, QFrame, QMenu, QFileDialog, QMessageBox, QLineEdit
 )
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QAction, QTextCursor
+from PyQt6.QtGui import QColor, QAction, QTextCursor
 from core.scanner_engine import PassiveScanner
 from core.active_scanner import ActiveScanWorker
-from core.report_engine import ReportEngine, ReportFormat
 from core.i18n import _
 
 
@@ -248,7 +247,6 @@ class ScannerTab(QWidget):
         self.spin_time_delay.setValue(5)
         settings_grid.addWidget(self.spin_time_delay, 2, 1)
 
-        from PyQt6.QtWidgets import QLineEdit
         settings_grid.addWidget(QLabel(_("OAST Server URL (e.g. interact.sh):")), 3, 0)
         self.oast_url_input = QLineEdit()
         self.oast_url_input.setPlaceholderText("https://your-server.interact.sh")
@@ -395,12 +393,12 @@ class ScannerTab(QWidget):
         sev_colors = {"Critical": "#ff4040", "High": "#f85149", "Medium": "#d29922", "Low": "#58a6ff", "Info": "#8b949e"}
         sev_color = sev_colors.get(sev, "#c9d1d9")
 
-        html = f"<div style='font-family: Consolas, monospace; padding: 10px;'>"
+        html = "<div style='font-family: Consolas, monospace; padding: 10px;'>"
         html += f"<h2 style='color: {sev_color}; margin: 0;'>{f['name']}</h2>"
         html += f"<span style='background: {source_color}; color: white; padding: 2px 8px; border-radius: 3px; font-size: 11px;'>{source}</span>"
         html += f" <span style='background: {sev_color}; color: white; padding: 2px 8px; border-radius: 3px; font-size: 11px;'>{sev}</span>"
         html += f" <span style='color: #8b949e;'>| Confidence: {f.get('confidence', 'N/A')}</span>"
-        html += f"<hr style='border-color: #30363d;'>"
+        html += "<hr style='border-color: #30363d;'>"
 
         html += f"<p><b style='color: #58a6ff;'>URL:</b> <span style='color: #e6edf3;'>{f.get('url', 'N/A')}</span></p>"
 
@@ -409,13 +407,13 @@ class ScannerTab(QWidget):
         if f.get("payload"):
             html += f"<p><b style='color: #58a6ff;'>Payload:</b> <code style='background: #161b22; color: #f85149; padding: 2px 6px;'>{self._escape(f['payload'])}</code></p>"
 
-        html += f"<h3 style='color: #3fb950; margin-top: 12px;'>Description</h3>"
+        html += "<h3 style='color: #3fb950; margin-top: 12px;'>Description</h3>"
         html += f"<p style='color: #c9d1d9;'>{f.get('description', 'N/A')}</p>"
 
-        html += f"<h3 style='color: #d29922; margin-top: 12px;'>Evidence</h3>"
+        html += "<h3 style='color: #d29922; margin-top: 12px;'>Evidence</h3>"
         html += f"<pre style='background: #161b22; color: #e6edf3; padding: 8px; border-radius: 4px; border: 1px solid #30363d;'>{self._escape(f.get('evidence', 'N/A'))}</pre>"
 
-        html += f"<h3 style='color: #58a6ff; margin-top: 12px;'>Remediation</h3>"
+        html += "<h3 style='color: #58a6ff; margin-top: 12px;'>Remediation</h3>"
         html += f"<p style='color: #c9d1d9;'>{f.get('remediation', 'N/A')}</p>"
         html += "</div>"
 
@@ -590,7 +588,6 @@ class ScannerTab(QWidget):
             target = "swiftproxy_scan"
 
         # Ask user for save location with default filename
-        timestamp = QTimer().start(0) and ""  # just to avoid import
         from datetime import datetime
         default_name = f"swiftproxy_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
 
@@ -611,6 +608,7 @@ class ScannerTab(QWidget):
             file_path += ".html"
 
         # Ensure parent directory exists
+        import os
         parent_dir = os.path.dirname(file_path)
         if parent_dir and not os.path.exists(parent_dir):
             try:

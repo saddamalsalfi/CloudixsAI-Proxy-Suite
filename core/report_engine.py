@@ -6,10 +6,8 @@ Uses wordlists for CVSS scoring, CWE mapping, and remediation guidance.
 
 import json
 import os
-import html
 from datetime import datetime
 from enum import Enum
-from typing import Any
 from core.logging_utils import get_logger
 from core.__about__ import __version__
 
@@ -527,12 +525,12 @@ tr:hover {{ background: #161b22; }}
 
         lines = []
         lines.append("=" * 70)
-        lines.append(f"  SwiftProxy Security Suite - Scan Report")
+        lines.append("  SwiftProxy Security Suite - Scan Report")
         lines.append(f"  Target: {self.scan_target}")
         lines.append(f"  Date:   {self.start_time.strftime('%Y-%m-%d %H:%M:%S')}")
         lines.append("=" * 70)
         lines.append("")
-        lines.append(f"  Summary:")
+        lines.append("  Summary:")
         lines.append(f"    Total Findings:    {summary['total']}")
         lines.append(f"    Critical:          {summary['by_severity']['Critical']}")
         lines.append(f"    High:              {summary['by_severity']['High']}")

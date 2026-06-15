@@ -6,11 +6,7 @@ Detects: SQLi, XSS, RCE, Path Traversal, SSTI, Open Redirect, CRLF
 
 import requests
 import time
-import re
-import urllib3
-import asyncio
 from enum import Enum
-from typing import Optional, Callable
 from PyQt6.QtCore import QObject, pyqtSignal, QThread
 from core.active_scanner_signatures import (
     CRLF_PAYLOADS,
@@ -239,7 +235,7 @@ class ActiveScanWorker(QThread):
             else:
                 self.signals.error.emit(f"SSL error for {u} - try disabling SSL verification if this is a test environment")
             return None
-        except Exception as e:
+        except Exception:
             return None
 
     def _send_payload(self, parsed, param_name, payload, location):
@@ -352,7 +348,7 @@ class ActiveScanWorker(QThread):
                 if payload in resp["body"]:
                     self._report(
                         "Cross-Site Scripting (Reflected XSS)", "High", "Firm", url, name, payload,
-                        f"Exact payload found in response body",
+                        "Exact payload found in response body",
                         "User input containing HTML/JS is reflected verbatim in the response.",
                         "Encode all user output. Implement Content-Security-Policy headers."
                     )
@@ -424,7 +420,7 @@ class ActiveScanWorker(QThread):
             done = self._tick(done, total)
             if resp and expected in resp["body"] and expected not in baseline.get("body", ""):
                 self._report(
-                    f"Server-Side Template Injection (SSTI)", "Critical", "Firm", url, name, payload,
+                    "Server-Side Template Injection (SSTI)", "Critical", "Firm", url, name, payload,
                     f"Expression evaluated: '{payload}' → '{expected}' (Engine: {engine})",
                     f"The template engine ({engine}) evaluates user input, potentially allowing RCE.",
                     "Never pass user input directly into template expressions. Use sandboxed template rendering."

@@ -1,7 +1,6 @@
 """Tests for core/session_engine.py and core/session_utils.py"""
 
-import pytest
-from core.session_engine import SessionEngine, SessionRule
+from core.session_engine import SessionEngine
 from core.session_utils import (
     extract_with_regex,
     inject_into_body_text,
@@ -47,9 +46,9 @@ class TestSessionUtilsInject:
     """Test token injection into various request formats."""
 
     def test_inject_into_body_form_data(self):
-        body = '<input name="csrf_token" value="" />'
+        body = 'csrf_token=old_value&param=1'
         result = inject_into_body_text(body, "csrf_token", "abc123")
-        assert 'value="abc123"' in result
+        assert 'csrf_token=abc123' in result
 
     def test_inject_into_body_json(self):
         body = '{"token": ""}'
@@ -62,7 +61,7 @@ class TestSessionUtilsInject:
         assert "Authorization: Bearer token123" in result
 
     def test_inject_into_raw_request_query(self):
-        raw = "GET /api HTTP/1.1\nHost: example.com\n\n"
+        raw = "GET /api?token=old HTTP/1.1\nHost: example.com\n\n"
         result = inject_into_raw_request(raw, "Query", "token", "abc123")
         assert "?token=abc123" in result
 

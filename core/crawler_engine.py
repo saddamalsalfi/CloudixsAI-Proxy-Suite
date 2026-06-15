@@ -3,7 +3,6 @@ SwiftProxy - Web Crawler / Spider Engine
 Crawls a target domain to discover hidden paths, endpoints, and parameters.
 """
 
-import threading
 import time
 import re
 from urllib.parse import urljoin, urlparse

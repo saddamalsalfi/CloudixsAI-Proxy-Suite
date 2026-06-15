@@ -3,20 +3,17 @@ SwiftProxy Security Suite - Main Window
 Professional security testing tool inspired by Burp Suite.
 """
 
-import sys
 from PyQt6.QtWidgets import (
-    QMainWindow, QTabWidget, QStatusBar, QMenuBar, QMenu,
-    QMessageBox, QLabel, QHBoxLayout, QWidget
+    QMainWindow, QTabWidget, QMessageBox, QLabel, QWidget
 )
-from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QAction, QFont, QActionGroup
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QAction, QActionGroup
 from PyQt6.QtWidgets import QApplication
 
 from core.database import DatabaseManager
 from core.proxy_engine import ProxyEngine
 from core.cert_utils import (
     install_certificate,
-    is_certificate_installed,
     is_ca_certificate_ready,
     get_certificate_status,
     generate_ca_certificate,
@@ -201,7 +198,7 @@ class MainWindow(QMainWindow):
     def _build_dashboard(self):
         """Build the main dashboard tab."""
         widget = QWidget()
-        from PyQt6.QtWidgets import QVBoxLayout, QGridLayout, QGroupBox, QFrame
+        from PyQt6.QtWidgets import QVBoxLayout, QGridLayout, QGroupBox
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(30, 20, 30, 20)
 

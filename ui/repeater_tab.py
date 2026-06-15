@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QTextEdit,
     QLabel, QPushButton, QCheckBox, QSpinBox, QTabWidget
 )
-from PyQt6.QtCore import Qt, QThread, pyqtSignal, QObject
+from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from core.repeater_engine import RepeaterEngine
 from core.i18n import _
 

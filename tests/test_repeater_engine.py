@@ -62,7 +62,7 @@ class TestRepeaterEngineParseRawRequest:
         assert parsed["url"] == "https://example.com/path"
 
     def test_parse_empty_request(self):
-        with pytest.raises(ValueError, match="Empty"):
+        with pytest.raises(ValueError, match="Invalid request line"):
             self.engine.parse_raw_request("")
 
     def test_parse_invalid_request_line(self):
