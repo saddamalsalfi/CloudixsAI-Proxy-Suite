@@ -526,6 +526,54 @@ class PassiveScanner:
             )
             self._emit_finding(finding)
 
+        # 7. Check for CSRF in state-changing requests
+        method = entry_data.get("method", "GET").upper()
+        if method in ("POST", "PUT", "DELETE", "PATCH"):
+            has_csrf_token = False
+            csrf_pattern = r"(csrf|xsrf|authenticity_token|__requestverificationtoken)"
+            if re.search(csrf_pattern, req_body, re.IGNORECASE) or \
+               any(re.search(csrf_pattern, k, re.IGNORECASE) for k in headers_lower.keys()):
+                has_csrf_token = True
+            
+            has_auth = "authorization" in headers_lower or "x-api-key" in headers_lower
+            
+            if "application/x-www-form-urlencoded" in req_headers.lower() or "multipart/form-data" in req_headers.lower():
+                if not has_csrf_token and not has_auth:
+                    finding = self._make_finding(
+                        "Potential Cross-Site Request Forgery (CSRF)", "Medium", "Tentative", url,
+                        f"Method: {method}, No CSRF token detected in body/headers.",
+                        "State-changing request does not appear to include an anti-CSRF token.",
+                        "Implement anti-CSRF tokens for all state-changing operations.",
+                        raw_request=raw_req, cwe="CWE-352"
+                    )
+                    self._emit_finding(finding)
+
+        # 8. Check for potential IDOR (Insecure Direct Object Reference)
+        path_only = path.split("?")[0] if "?" in path else path
+        idor_path_pattern = r"/(users|profile|account|order|invoice|doc|file|report)s?/\d+"
+        if re.search(idor_path_pattern, path_only, re.IGNORECASE):
+            finding = self._make_finding(
+                "Potential Insecure Direct Object Reference (IDOR) in Path", "Low", "Tentative", url,
+                f"Path pattern matches IDOR candidate: {path_only}",
+                "The URL contains predictable resource identifiers (e.g., numeric IDs). Ensure proper authorization is enforced.",
+                "Implement strict access controls to verify the user has permission to access the requested resource.",
+                raw_request=raw_req, cwe="CWE-284"
+            )
+            self._emit_finding(finding)
+
+        if "?" in path:
+            qs = path.split("?", 1)[1]
+            idor_query_pattern = r"(id|uid|user_id|account_id|order_id|invoice_id)=\d+"
+            if re.search(idor_query_pattern, qs, re.IGNORECASE):
+                finding = self._make_finding(
+                    "Potential Insecure Direct Object Reference (IDOR) in Query", "Low", "Tentative", url,
+                    f"Query parameter matches IDOR candidate: {qs}",
+                    "The query string contains predictable resource identifiers.",
+                    "Implement strict access controls to verify the user has permission to access the requested resource.",
+                    raw_request=raw_req, cwe="CWE-284"
+                )
+                self._emit_finding(finding)
+
         self.signals.progress.emit("Complete")
         self.signals.finished.emit()
 

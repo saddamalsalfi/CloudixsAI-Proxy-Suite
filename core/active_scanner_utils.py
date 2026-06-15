@@ -176,4 +176,6 @@ def count_checks(points, checks):
         total += n * len(REDIRECT_PAYLOADS)
     if checks.get("crlf"):
         total += n * len(CRLF_PAYLOADS)
+    if checks.get("oast"):
+        total += n * 7
     return max(total, 1)
