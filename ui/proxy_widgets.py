@@ -244,7 +244,6 @@ class HTTPRequestHighlighter(QSyntaxHighlighter):
             r"^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT)\s+"
         ).match(line)
         if request_match.hasMatch():
-            method_len = request_match.capturedLength(0).rstrip()
             # Actually find the method word length
             method_m = re.match(r"^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT)", line)
             if method_m:

@@ -301,8 +301,15 @@ class ActiveScanWorker(QThread):
             done = self._tick(done, total)
             if resp_true and resp_false:
                 len_diff = abs(resp_true["length"] - resp_false["length"])
-                base_diff = abs(resp_true["length"] - baseline["length"])
-                if len_diff > 50 and base_diff < 50 and resp_true["status"] == baseline["status"]:
+                base_diff_true = abs(resp_true["length"] - baseline["length"])
+                base_diff_false = abs(resp_false["length"] - baseline["length"])
+                
+                # Case 1: TRUE matches baseline, FALSE differs (e.g., AND 1=1)
+                case1 = base_diff_true < 50 and len_diff > 50
+                # Case 2: FALSE matches baseline, TRUE differs (e.g., OR 1=1)
+                case2 = base_diff_false < 50 and len_diff > 50
+
+                if (case1 or case2) and resp_true["status"] == baseline["status"]:
                     self._report(
                         "SQL Injection (Boolean-Based Blind)", "High", "Tentative", url, name,
                         f"TRUE: {true_p} | FALSE: {false_p}",

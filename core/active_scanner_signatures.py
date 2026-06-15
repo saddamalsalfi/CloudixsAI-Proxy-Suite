@@ -25,6 +25,9 @@ SQLI_BOOLEAN_PAIRS = [
     ("' AND '1'='1", "' AND '1'='2"),
     (" AND 1=1", " AND 1=2"),
     (" AND 1=1--", " AND 1=2--"),
+    ("' AND 1=1--", "' AND 1=2--"),
+    ("' OR 1=1--", "' OR 1=2--"),
+    ("' OR '1'='1", "' OR '1'='2"),
 ]
 
 SQLI_TIME_PAYLOADS = [
