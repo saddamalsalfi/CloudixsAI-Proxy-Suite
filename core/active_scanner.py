@@ -378,7 +378,7 @@ class ActiveScanWorker(QThread):
             if self._cancelled: return done
             resp = self._send_payload(parsed, name, value + payload, loc)
             done = self._tick(done, total)
-            if resp and RCE_CANARY in resp["body"] and payload not in resp["body"]:
+            if resp and RCE_CANARY in resp["body"] and f"echo {RCE_CANARY}" not in resp["body"]:
                 self._report(
                     "OS Command Injection (RCE)", "Critical", "Certain", url, name, payload,
                     f"Canary '{RCE_CANARY}' found in response",
