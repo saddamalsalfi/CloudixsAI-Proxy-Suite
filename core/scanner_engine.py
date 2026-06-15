@@ -371,7 +371,7 @@ class PassiveScanner:
         path = entry_data.get("path", "/")
         url = f"{scheme}://{host}{path}"
 
-        raw_req = f"{entry_data.get('method', 'GET')} {path} HTTP/1.1\n"
+        raw_req = f"{entry_data.get('method', 'GET')} {url} HTTP/1.1\n"
         raw_req += f"Host: {host}\n"
         raw_req += req_headers
         if req_body:

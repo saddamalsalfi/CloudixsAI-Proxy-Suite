@@ -174,6 +174,12 @@ class ScannerTab(QWidget):
             "Accept: */*"
         ))
         req_layout.addWidget(self.active_req_text)
+        
+        self.chk_force_https = QCheckBox(_("Force HTTPS (Use port 443)"))
+        self.chk_force_https.setChecked(False)
+        self.chk_force_https.setStyleSheet("color: #58a6ff;")
+        req_layout.addWidget(self.chk_force_https)
+        
         top_splitter.addWidget(req_group)
 
         # Config panel
@@ -496,6 +502,7 @@ class ScannerTab(QWidget):
             "crlf": self.chk_crlf.isChecked(),
             "oast": self.chk_oast.isChecked(),
             "oast_url": self.oast_url_input.text().strip(),
+            "force_https": self.chk_force_https.isChecked(),
             "timeout": self.spin_timeout.value(),
             "delay_ms": self.spin_delay.value(),
             "time_delay": self.spin_time_delay.value(),

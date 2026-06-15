@@ -184,7 +184,10 @@ class ActiveScanWorker(QThread):
 
     def _parse_request(self, raw):
         try:
-            return parse_raw_request(raw)
+            parsed = parse_raw_request(raw)
+            if parsed and self.config.get("force_https") and parsed["url"].startswith("http://"):
+                parsed["url"] = parsed["url"].replace("http://", "https://", 1)
+            return parsed
         except Exception:
             return None
 
