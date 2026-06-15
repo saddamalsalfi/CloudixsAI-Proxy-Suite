@@ -308,9 +308,9 @@ class ActiveScanWorker(QThread):
                 base_diff_false = abs(resp_false["length"] - baseline["length"])
                 
                 # Case 1: TRUE matches baseline, FALSE differs (e.g., AND 1=1)
-                case1 = base_diff_true < 50 and len_diff > 50
+                case1 = base_diff_true < (base_diff_false / 2) and base_diff_false > 100
                 # Case 2: FALSE matches baseline, TRUE differs (e.g., OR 1=1)
-                case2 = base_diff_false < 50 and len_diff > 50
+                case2 = base_diff_false < (base_diff_true / 2) and base_diff_true > 100
 
                 if (case1 or case2) and resp_true["status"] == baseline["status"]:
                     self._report(
@@ -378,7 +378,7 @@ class ActiveScanWorker(QThread):
             if self._cancelled: return done
             resp = self._send_payload(parsed, name, value + payload, loc)
             done = self._tick(done, total)
-            if resp and RCE_CANARY in resp["body"]:
+            if resp and RCE_CANARY in resp["body"] and payload not in resp["body"]:
                 self._report(
                     "OS Command Injection (RCE)", "Critical", "Certain", url, name, payload,
                     f"Canary '{RCE_CANARY}' found in response",
