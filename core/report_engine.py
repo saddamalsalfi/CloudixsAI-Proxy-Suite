@@ -11,6 +11,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 from core.logging_utils import get_logger
+from core.__about__ import __version__
 
 logger = get_logger("report_engine")
 
@@ -76,7 +77,7 @@ class ReportFormat(Enum):
 class ReportEngine:
     """Generates professional security reports from scan findings."""
 
-    def __init__(self, scan_target: str = "", tool_version: str = "2.0.0"):
+    def __init__(self, scan_target: str = "", tool_version: str = __version__):
         self.scan_target = scan_target
         self.tool_name = "SwiftProxy Security Suite"
         self.tool_version = tool_version

@@ -13,6 +13,7 @@ import sys
 import os
 import argparse
 from core.logging_utils import configure_logging, get_logger
+from core.__about__ import __version__, __app_name__
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -72,7 +73,7 @@ def create_splash():
     font = QFont("Segoe UI", 11)
     painter.setFont(font)
     painter.drawText(pixmap.rect().adjusted(0, 160, 0, -60),
-                     Qt.AlignmentFlag.AlignHCenter, "v1.0.0")
+                     Qt.AlignmentFlag.AlignHCenter, f"v{__version__}")
 
     # Loading text
     painter.setPen(QColor("#8b949e"))
@@ -100,8 +101,8 @@ def create_splash():
 
 def run_gui():
     app = QApplication(sys.argv)
-    app.setApplicationName("SwiftProxy Security Suite")
-    app.setApplicationVersion("1.0.0")
+    app.setApplicationName(__app_name__)
+    app.setApplicationVersion(__version__)
 
     # Set default font
     font = QFont("Segoe UI", 10)
@@ -128,6 +129,7 @@ def run_gui():
 
 def main():
     parser = argparse.ArgumentParser(description="SwiftProxy Security Suite CLI")
+    parser.add_argument("--version", action="version", version=f"{__app_name__} {__version__}")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
     # GUI Mode

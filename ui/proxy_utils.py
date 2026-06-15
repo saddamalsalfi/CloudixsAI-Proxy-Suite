@@ -1,4 +1,8 @@
 """Formatting helpers for proxy views and actions."""
+import json
+import shlex
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 
 def build_absolute_url(data):
@@ -43,3 +47,37 @@ def build_response_text(data, *, truncate_at=50000):
     if truncate_at and len(body) > truncate_at:
         body = body[:truncate_at] + "\n\n... [TRUNCATED] ..."
     return f"HTTP/1.1 {data.get('status_code', '')}\n{data.get('response_headers', '')}\n{body}"
+
+
+def build_curl_command(data):
+    """Convert a proxy history entry into a cURL command string."""
+    method = data.get("method", "GET")
+    scheme = data.get("scheme", "https")
+    host = data.get("host", "")
+    path = data.get("path", "/")
+    qs = data.get("query_string", "")
+    url = f"{scheme}://{host}{path}"
+    if qs:
+        url += f"?{qs}"
+
+    # Parse headers from newline-separated "Key: Value" lines
+    header_lines = data.get("request_headers", "").strip().splitlines()
+    headers = []
+    for line in header_lines:
+        line = line.strip()
+        if line:
+            headers.append(line)
+
+    body = data.get("request_body", "")
+
+    parts = ["curl", "-k", "-X", shlex.quote(method)]
+    for h in headers:
+        parts.append("-H")
+        parts.append(shlex.quote(h))
+
+    if body:
+        parts.append("--data")
+        parts.append(shlex.quote(body))
+
+    parts.append(shlex.quote(url))
+    return " ".join(parts)

@@ -185,10 +185,202 @@ class SmartDecoderDialog(QDialog):
         return self.reencoded_edit.toPlainText()
 
 
+class HTTPRequestHighlighter(QSyntaxHighlighter):
+    """Syntax highlighter for raw HTTP request/response text.
+
+    Highlights HTTP methods, versions, status codes, headers, JSON bodies,
+    and comments using a GitHub Dark-compatible color scheme.
+    """
+
+    # GitHub Dark colors
+    COLOR_METHOD = "#ff7b00"       # orange
+    COLOR_HTTP_VER = "#58a6ff"     # blue
+    HEADER_NAME = "#bc8cff"        # purple
+    STATUS_2XX = "#3fb950"         # green
+    STATUS_3XX = "#d29922"         # yellow
+    STATUS_4XX = "#f85149"         # red
+    STATUS_5XX = "#da3633"         # dark red
+    JSON_STRING = "#a5d6ff"        # light blue
+    JSON_KEY = "#7ee787"           # green
+    JSON_NUMBER = "#79c0ff"        # blue
+    JSON_BOOL = "#ff7b72"          # red
+    COLOR_COMMENT = "#8b949e"      # gray
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        self.fmt_method = self._make_format(self.COLOR_METHOD)
+        self.fmt_http_ver = self._make_format(self.COLOR_HTTP_VER)
+        self.fmt_header = self._make_format(self.HEADER_NAME)
+        self.fmt_status_2xx = self._make_format(self.STATUS_2XX)
+        self.fmt_status_3xx = self._make_format(self.STATUS_3XX)
+        self.fmt_status_4xx = self._make_format(self.STATUS_4XX)
+        self.fmt_status_5xx = self._make_format(self.STATUS_5XX)
+        self.fmt_json_string = self._make_format(self.JSON_STRING)
+        self.fmt_json_key = self._make_format(self.JSON_KEY)
+        self.fmt_json_number = self._make_format(self.JSON_NUMBER)
+        self.fmt_json_bool = self._make_format(self.JSON_BOOL)
+        self.fmt_comment = self._make_format(self.COLOR_COMMENT)
+
+        self._in_json_body = False
+
+    @staticmethod
+    def _make_format(color_hex):
+        fmt = QTextCharFormat()
+        fmt.setForeground(QColor(color_hex))
+        return fmt
+
+    def highlightBlock(self, text):
+        line = text.rstrip("\n")
+        stripped = line.strip()
+
+        # Comment lines (starting with #)
+        if stripped.startswith("#"):
+            self.setFormat(0, len(text), self.fmt_comment)
+            return
+
+        # HTTP request line: METHOD /path HTTP/x.x
+        request_match = QRegularExpression(
+            r"^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT)\s+"
+        ).match(line)
+        if request_match.hasMatch():
+            method_len = request_match.capturedLength(0).rstrip()
+            # Actually find the method word length
+            method_m = re.match(r"^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT)", line)
+            if method_m:
+                self.setFormat(0, method_m.end(), self.fmt_method)
+            # HTTP version
+            ver_m = re.search(r"(HTTP/\d(?:\.\d)?)", line)
+            if ver_m:
+                self.setFormat(ver_m.start(), ver_m.end() - ver_m.start(), self.fmt_http_ver)
+            self._in_json_body = False
+            return
+
+        # HTTP response line: HTTP/x.x STATUS_CODE ...
+        resp_match = re.match(r"^(HTTP/\d(?:\.\d)?)\s+(\d{3})\b", line)
+        if resp_match:
+            ver_start = resp_match.start(1)
+            ver_end = resp_match.end(1)
+            self.setFormat(ver_start, ver_end - ver_start, self.fmt_http_ver)
+            status_start = resp_match.start(2)
+            status_len = resp_match.end(2) - status_start
+            status_code = resp_match.group(2)
+            if status_code.startswith("2"):
+                fmt = self.fmt_status_2xx
+            elif status_code.startswith("3"):
+                fmt = self.fmt_status_3xx
+            elif status_code.startswith("4"):
+                fmt = self.fmt_status_4xx
+            else:
+                fmt = self.fmt_status_5xx
+            self.setFormat(status_start, status_len, fmt)
+            self._in_json_body = False
+            return
+
+        # Header line: Name: value
+        header_match = re.match(r"^([A-Za-z][A-Za-z0-9-]*):", line)
+        if header_match and not stripped.startswith(" ") and not stripped.startswith("\t"):
+            self.setFormat(0, header_match.end(1), self.fmt_header)
+            self._in_json_body = False
+            return
+
+        # Blank line — everything after is the body
+        if stripped == "":
+            self._in_json_body = False
+            return
+
+        # Body — detect JSON and highlight
+        if self._looks_like_json(line):
+            self._in_json_body = True
+            self._highlight_json_line(line)
+        elif self._in_json_body:
+            self._highlight_json_line(line)
+
+    def _looks_like_json(self, text):
+        stripped = text.strip()
+        return (
+            stripped.startswith("{")
+            or stripped.startswith("[")
+            or re.match(r'^"[^"]*"\s*:', stripped) is not None
+            or re.match(r'^[\[\]{},\s]*$', stripped) is not None and stripped
+        )
+
+    def _highlight_json_line(self, text):
+        # JSON keys: "key":
+        key_re = QRegularExpression(r'"([^"\\]*(?:\\.[^"\\]*)*)"\s*:')
+        iterator = key_re.globalMatch(text)
+        while iterator.hasNext():
+            match = iterator.next()
+            # Highlight the key part (including quotes)
+            colon_pos = text.index(":", match.capturedStart())
+            key_end = colon_pos
+            # Walk back from colon to find closing quote of key
+            for i in range(colon_pos - 1, match.capturedStart(), -1):
+                if text[i] == '"' and (i == 0 or text[i - 1] != '\\'):
+                    key_end = i + 1
+                    break
+            self.setFormat(match.capturedStart(), key_end - match.capturedStart(), self.fmt_json_key)
+
+        # JSON strings (not keys): standalone "value" not followed by :
+        str_re = QRegularExpression(r'"([^"\\]*(?:\\.[^"\\]*)*)"')
+        str_iter = str_re.globalMatch(text)
+        while str_iter.hasNext():
+            match = str_iter.next()
+            # Check if this is a key (followed by optional whitespace and colon)
+            after = text[match.capturedEnd():].lstrip()
+            if after.startswith(":"):
+                continue  # already highlighted as key
+            self.setFormat(match.capturedStart(), match.capturedLength(), self.fmt_json_string)
+
+        # JSON numbers
+        num_re = QRegularExpression(r'(?<!")\b(-?\d+\.?\d*(?:[eE][+-]?\d+)?)\b')
+        num_iter = num_re.globalMatch(text)
+        while num_iter.hasNext():
+            match = num_iter.next()
+            # Avoid matching inside quoted strings
+            before = text[:match.capturedStart()]
+            quote_count = before.count('"') - before.count('\\"')
+            if quote_count % 2 != 0:
+                continue  # inside a string
+            self.setFormat(match.capturedStart(), match.capturedLength(), self.fmt_json_number)
+
+        # JSON booleans and null
+        bool_re = QRegularExpression(r'\b(true|false|null)\b')
+        bool_iter = bool_re.globalMatch(text)
+        while bool_iter.hasNext():
+            match = bool_iter.next()
+            before = text[:match.capturedStart()]
+            quote_count = before.count('"') - before.count('\\"')
+            if quote_count % 2 != 0:
+                continue
+            self.setFormat(match.capturedStart(), match.capturedLength(), self.fmt_json_bool)
+
+
 class SmartTextEdit(QTextEdit):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.highlighter = PayloadHighlighter(self.document())
+        self._highlighter_mode = "auto"
+
+    def set_highlighter_mode(self, mode):
+        """Switch the active syntax highlighter.
+
+        Args:
+            mode: "auto" for PayloadHighlighter (encoded patterns),
+                  "http" for HTTPRequestHighlighter (raw HTTP).
+        """
+        if mode == self._highlighter_mode:
+            return
+        self._highlighter_mode = mode
+        # Delete the old highlighter — PyQt will garbage-collect it
+        if hasattr(self, "highlighter") and self.highlighter is not None:
+            self.highlighter.setDocument(None)
+            self.highlighter.deleteLater()
+
+        if mode == "http":
+            self.highlighter = HTTPRequestHighlighter(self.document())
+        else:
+            self.highlighter = PayloadHighlighter(self.document())
 
     def contextMenuEvent(self, event):
         menu = self.createStandardContextMenu()

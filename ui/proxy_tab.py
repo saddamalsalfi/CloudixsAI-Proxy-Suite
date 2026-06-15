@@ -14,6 +14,7 @@ from core.i18n import _
 from core.logging_utils import get_logger
 from ui.proxy_utils import (
     build_absolute_url,
+    build_curl_command,
     build_intercept_request,
     build_intercept_response,
     build_raw_request,
@@ -32,6 +33,7 @@ class ProxyTab(QWidget):
     send_to_decoder = pyqtSignal(str)
     send_to_scanner = pyqtSignal(dict)
     send_to_active_scanner = pyqtSignal(str)
+    entry_count_changed = pyqtSignal(int)
 
     def __init__(self, db_manager, proxy_engine=None):
         super().__init__()
@@ -188,10 +190,12 @@ class ProxyTab(QWidget):
 
         self.intercept_req_text = SmartTextEdit()
         self.intercept_req_text.setStyleSheet(text_style)
+        self.intercept_req_text.set_highlighter_mode("http")
         self.intercept_tabs.addTab(self.intercept_req_text, _("Request"))
 
         self.intercept_res_text = SmartTextEdit()
         self.intercept_res_text.setStyleSheet(text_style)
+        self.intercept_res_text.set_highlighter_mode("http")
         self.intercept_tabs.addTab(self.intercept_res_text, _("Response"))
 
         text_layout.addWidget(self.intercept_tabs)
@@ -876,12 +880,15 @@ class ProxyTab(QWidget):
         entries = self.db.get_all_proxy_history()
         for entry in entries:
             self._add_table_row(dict(entry), prepend=False)
-        self.count_label.setText(_("{count} requests").format(count=len(entries)))
+        count = len(entries)
+        self.count_label.setText(_("{count} requests").format(count=count))
+        self.entry_count_changed.emit(count)
 
     def add_entry(self, entry_data):
         self._add_table_row(entry_data, prepend=True)
         count = self.table.rowCount()
         self.count_label.setText(_("{count} requests").format(count=count))
+        self.entry_count_changed.emit(count)
 
     def _add_table_row(self, data, prepend=False):
         row = 0 if prepend else self.table.rowCount()
@@ -953,7 +960,11 @@ class ProxyTab(QWidget):
         copy_req = QAction(_("Copy Request"), self)
         copy_req.triggered.connect(lambda: self._copy_data("request", row))
         menu.addAction(copy_req)
-        
+
+        copy_curl = QAction(_("Copy as cURL"), self)
+        copy_curl.triggered.connect(lambda: self._copy_data("curl", row))
+        menu.addAction(copy_curl)
+
         save_res = QAction(_("Save Response to File"), self)
         save_res.triggered.connect(lambda: self._save_response(row))
         menu.addAction(save_res)
@@ -1018,6 +1029,8 @@ class ProxyTab(QWidget):
             QApplication.clipboard().setText(build_absolute_url(data))
         elif data_type == "request":
             QApplication.clipboard().setText(build_raw_request(data, use_absolute_url=True))
+        elif data_type == "curl":
+            QApplication.clipboard().setText(build_curl_command(data))
 
     def _save_response(self, row):
         from PyQt6.QtWidgets import QFileDialog, QMessageBox
@@ -1065,3 +1078,4 @@ class ProxyTab(QWidget):
         self.req_text.clear()
         self.res_text.clear()
         self.count_label.setText(_("0 requests"))
+        self.entry_count_changed.emit(0)

@@ -22,6 +22,7 @@ from core.cert_utils import (
     generate_ca_certificate,
 )
 from core.i18n import translator, _
+from core.__about__ import __version__
 from ui.styles import MAIN_STYLESHEET
 from ui.proxy_tab import ProxyTab
 from ui.repeater_tab import RepeaterTab
@@ -38,7 +39,7 @@ class MainWindow(QMainWindow):
     """Main application window."""
 
     APP_NAME = "SwiftProxy Security Suite"
-    APP_VERSION = "1.0.0"
+    APP_VERSION = __version__  # Sourced from core.__about__
 
     def __init__(self):
         super().__init__()
@@ -315,6 +316,9 @@ class MainWindow(QMainWindow):
         self.proxy_engine.signals.intercepted_request.connect(self.proxy_tab.on_intercepted_request)
         self.proxy_engine.signals.intercepted_response.connect(self.proxy_tab.on_intercepted_response)
 
+        # Proxy tab badge: update tab label with request count
+        self.proxy_tab.entry_count_changed.connect(self._update_proxy_tab_label)
+
         # Tab cross-communication
         self.proxy_tab.send_to_repeater.connect(self.repeater_tab.load_request)
         self.proxy_tab.send_to_repeater.connect(lambda: self.tabs.setCurrentWidget(self.repeater_tab))
@@ -370,6 +374,13 @@ class MainWindow(QMainWindow):
         self.proxy_tab.add_entry(entry_data)
         self.target_tab.add_to_sitemap(entry_data)
         self.scanner_tab.scan_entry(entry_data)
+
+    def _update_proxy_tab_label(self, count):
+        """Update the proxy tab label to show a request count badge."""
+        if count > 0:
+            self.tabs.setTabText(self.tabs.indexOf(self.proxy_tab), f"  {_('Proxy')}  ({count})")
+        else:
+            self.tabs.setTabText(self.tabs.indexOf(self.proxy_tab), f"  {_('Proxy')}  ")
 
     def _open_browser_window(self):
         self.browser_window.show()
