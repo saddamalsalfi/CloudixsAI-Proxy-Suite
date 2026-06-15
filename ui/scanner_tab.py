@@ -7,12 +7,13 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QTableWidget,
     QTableWidgetItem, QTextEdit, QLabel, QPushButton, QHeaderView,
     QComboBox, QTabWidget, QGroupBox, QCheckBox, QSpinBox, QProgressBar,
-    QGridLayout, QFrame, QMenu
+    QGridLayout, QFrame, QMenu, QFileDialog, QMessageBox, QLineEdit
 )
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QAction, QTextCursor
 from core.scanner_engine import PassiveScanner
 from core.active_scanner import ActiveScanWorker
+from core.report_engine import ReportEngine, ReportFormat
 from core.i18n import _
 
 
@@ -68,6 +69,19 @@ class ScannerTab(QWidget):
         self.count_label = QLabel(_("0 findings"))
         self.count_label.setStyleSheet("font-weight: bold; color: #ff7b00;")
         top.addWidget(self.count_label)
+
+        self.btn_export_report = QPushButton(_("📊 Export Report"))
+        self.btn_export_report.setStyleSheet("""
+            QPushButton {
+                background: #21262d; color: #58a6ff; font-weight: bold;
+                padding: 6px 16px; border-radius: 4px; border: 1px solid #30363d;
+            }
+            QPushButton:hover { background: #30363d; }
+            QPushButton:disabled { color: #484f58; }
+        """)
+        self.btn_export_report.setEnabled(False)
+        self.btn_export_report.clicked.connect(self._export_report)
+        top.addWidget(self.btn_export_report)
 
         clear_btn = QPushButton(_("Clear"))
         clear_btn.setObjectName("dangerBtn")
@@ -338,6 +352,8 @@ class ScannerTab(QWidget):
         """Handle passive scanner finding."""
         finding["source"] = finding.get("source", "Passive")
         self._add_finding_to_table(finding)
+        if not self.btn_export_report.isEnabled():
+            self.btn_export_report.setEnabled(True)
 
     def _add_finding_to_table(self, finding):
         self.findings_data.insert(0, finding)
@@ -554,3 +570,78 @@ class ScannerTab(QWidget):
         else:
             self.scan_status.setText(_("Scan complete — No vulnerabilities found"))
             self.scan_status.setStyleSheet("color: #3fb950; font-weight: bold;")
+
+    # ═══════════════ REPORT EXPORT ═══════════════
+
+    def _export_report(self):
+        """Export scan findings as a professional report."""
+        if not self.findings_data:
+            QMessageBox.information(
+                self,
+                _("Export Report"),
+                _("No findings to export. Run a scan first to generate findings.")
+            )
+            return
+
+        # Build HTML report directly and save to user-chosen path
+        # First get target URL from findings
+        target = self.findings_data[0].get("url", "unknown")
+        if not target or target == "unknown":
+            target = "swiftproxy_scan"
+
+        # Ask user for save location with default filename
+        timestamp = QTimer().start(0) and ""  # just to avoid import
+        from datetime import datetime
+        default_name = f"swiftproxy_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
+
+        file_path, selected_filter = QFileDialog.getSaveFileName(
+            self,
+            _("Save Scan Report"),
+            default_name,
+            "HTML Report (*.html);;JSON Report (*.json);;SARIF Report (*.sarif);;Text Report (*.txt)"
+        )
+
+        if not file_path:
+            return  # User cancelled
+
+        # Determine format from extension
+        ext = file_path.rsplit(".", 1)[-1].lower() if "." in file_path else "html"
+        if ext not in ("html", "json", "sarif", "txt"):
+            ext = "html"
+            file_path += ".html"
+
+        # Ensure parent directory exists
+        parent_dir = os.path.dirname(file_path)
+        if parent_dir and not os.path.exists(parent_dir):
+            try:
+                os.makedirs(parent_dir, exist_ok=True)
+            except Exception as e:
+                QMessageBox.critical(self, _("Export Error"), _("Cannot create directory: {error}").format(error=str(e)))
+                return
+
+        try:
+            # Generate the report directly without ReportEngine (simpler approach)
+            from core.report_engine import ReportEngine
+            report_engine = ReportEngine(scan_target=target, tool_version="2.0.0")
+            saved_path = report_engine.generate(
+                self.findings_data,
+                output_format=ext,
+                output_path=file_path
+            )
+
+            QMessageBox.information(
+                self,
+                _("Report Exported"),
+                _("✅ Report saved successfully!\n\n{path}\n\nYou can open this file in your browser to view the results.").format(path=saved_path)
+            )
+        except Exception as e:
+            import traceback
+            error_detail = traceback.format_exc()
+            QMessageBox.critical(
+                self,
+                _("Export Error"),
+                _("Failed to export report.\n\nError: {error}\n\nDetails:\n{detail}").format(
+                    error=str(e),
+                    detail=error_detail[:500] if error_detail else "No details"
+                )
+            )

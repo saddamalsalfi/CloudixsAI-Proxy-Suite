@@ -8,6 +8,9 @@ import requests
 import time
 import re
 import urllib3
+import asyncio
+from enum import Enum
+from typing import Optional, Callable
 from PyQt6.QtCore import QObject, pyqtSignal, QThread
 from core.active_scanner_signatures import (
     CRLF_PAYLOADS,
@@ -31,7 +34,34 @@ from core.active_scanner_utils import (
     parse_raw_request,
 )
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+# Only suppress warnings if user explicitly opts in
+# urllib3.disable_warnings is NOT called here - we respect SSL verification
+
+
+class VerificationMode(Enum):
+    """SSL certificate verification modes."""
+    FULL = "full"            # Verify certificates (secure)
+    DISABLED = "disabled"    # Skip verification (insecure - for testing only)
+
+
+class RateLimiter:
+    """Token bucket rate limiter for HTTP requests."""
+
+    def __init__(self, requests_per_second: float = 10.0):
+        self.rate = requests_per_second
+        self.min_interval = 1.0 / requests_per_second if requests_per_second > 0 else 0
+        self._last_request_time = 0.0
+
+    def wait(self):
+        """Wait if needed to maintain the rate limit."""
+        if self.min_interval <= 0:
+            return
+        now = time.time()
+        elapsed = now - self._last_request_time
+        if elapsed < self.min_interval:
+            sleep_time = self.min_interval - elapsed
+            time.sleep(sleep_time)
+        self._last_request_time = time.time()
 
 
 # ═══════════════ SIGNALS ═══════════════
@@ -61,6 +91,15 @@ class ActiveScanWorker(QThread):
         self.time_delay = self.config.get("time_delay", 5)
         self.findings = []
 
+        # SSL verification mode - default to FULL for security
+        ssl_mode = self.config.get("ssl_verification", "full")
+        self.verify_ssl = ssl_mode == VerificationMode.FULL.value
+
+        # Rate limiting - default 10 req/s to prevent DoS
+        self.rate_limiter = RateLimiter(
+            requests_per_second=self.config.get("max_rps", 10.0)
+        )
+
         self.checks = {
             "sqli": self.config.get("sqli", True),
             "xss": self.config.get("xss", True),
@@ -74,8 +113,15 @@ class ActiveScanWorker(QThread):
     def cancel(self):
         self._cancelled = True
 
+    @property
+    def ssl_verification_mode(self) -> str:
+        return VerificationMode.FULL.value if self.verify_ssl else VerificationMode.DISABLED.value
+
     def run(self):
         try:
+            ssl_label = "enabled" if self.verify_ssl else "DISABLED (insecure)"
+            self.signals.log.emit(f"[*] SSL verification: {ssl_label}")
+            self.signals.log.emit(f"[*] Rate limit: {self.rate_limiter.rate} req/s")
             self.signals.log.emit("[*] Parsing request...")
             parsed = self._parse_request(self.raw_request)
             if not parsed:
@@ -163,11 +209,15 @@ class ActiveScanWorker(QThread):
             # Remove content-length, let requests recalculate
             h = {k: v for k, v in h.items() if k.lower() != 'content-length'}
 
+            # Apply rate limiting before sending
+            self.rate_limiter.wait()
+
             start = time.time()
             resp = self.session.request(
                 method=m, url=u, headers=h,
                 data=b if b else None,
-                timeout=self.timeout, verify=False,
+                timeout=self.timeout,
+                verify=self.verify_ssl,  # Use configurable SSL verification
                 allow_redirects=False,
             )
             elapsed = int((time.time() - start) * 1000)
@@ -183,6 +233,12 @@ class ActiveScanWorker(QThread):
                 "time_ms": elapsed,
                 "raw_headers": '\n'.join(f"{k}: {v}" for k, v in resp.headers.items()),
             }
+        except requests.exceptions.SSLError:
+            if not self.verify_ssl:
+                self.signals.error.emit(f"SSL error for {u} - certificate verification failed")
+            else:
+                self.signals.error.emit(f"SSL error for {u} - try disabling SSL verification if this is a test environment")
+            return None
         except Exception as e:
             return None
 
@@ -234,7 +290,7 @@ class ActiveScanWorker(QThread):
                             "This indicates the application is vulnerable to SQL injection.",
                             "Use parameterized queries / prepared statements. Never concatenate user input into SQL."
                         )
-                        return done  # One finding per param is enough
+                        return done
 
         # Boolean-based
         for true_p, false_p in SQLI_BOOLEAN_PAIRS:
@@ -264,7 +320,6 @@ class ActiveScanWorker(QThread):
             resp = self._send_payload(parsed, name, value + payload, loc)
             done = self._tick(done, total)
             if resp and resp["time_ms"] >= (self.time_delay * 1000 - 500):
-                # Verify with shorter delay
                 verify = self._send_payload(parsed, name, value + tpl.format(delay=0), loc)
                 if verify and verify["time_ms"] < (self.time_delay * 1000 - 500):
                     self._report(
@@ -294,7 +349,6 @@ class ActiveScanWorker(QThread):
                             "Encode all user output using context-aware encoding (HTML entity, JS, URL). Implement CSP headers."
                         )
                         return done
-                # Check raw reflection without encoding
                 if payload in resp["body"]:
                     self._report(
                         "Cross-Site Scripting (Reflected XSS)", "High", "Firm", url, name, payload,

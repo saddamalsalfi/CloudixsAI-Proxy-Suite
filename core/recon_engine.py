@@ -90,9 +90,14 @@ class ReconEngine(QObject):
                 
             # 6. Tech Stack & Server Info (Headers & HTML)
             try:
-                # Fetch main page
+                # Fetch main page - use SSL verification by default for safety
+                # Disable only if explicitly configured for testing environments
+                verify_ssl = True
                 try:
-                    r = requests.get(f"https://{host}", timeout=5, verify=False)
+                    r = requests.get(f"https://{host}", timeout=5, verify=verify_ssl)
+                except requests.exceptions.SSLError:
+                    logger.debug("SSL verification failed for %s, falling back to HTTP", host)
+                    r = requests.get(f"http://{host}", timeout=5)
                 except Exception:
                     r = requests.get(f"http://{host}", timeout=5)
                 

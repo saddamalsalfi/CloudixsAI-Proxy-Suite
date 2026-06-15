@@ -5,13 +5,17 @@ Handles communication with AI providers using OpenAI-compatible APIs.
 
 import json
 import os
+from typing import Callable
 from PyQt6.QtCore import QObject, pyqtSignal, QThread
 from litellm import completion
 import litellm
 from core.ai_env import apply_ai_env_to_os, format_ai_provider_error, get_model_provider_overrides
+from core.logging_utils import get_logger
 
 # Disable litellm telemetry and warnings if needed
 litellm.suppress_debug_info = True
+
+logger = get_logger("ai_engine")
 
 class AIWorker(QThread):
     response_received = pyqtSignal(str)
@@ -384,44 +388,106 @@ class AIEngine(QObject):
             }
         ]
 
-    def generate_response(self, session_id, model_id, callback, error_callback, tool_callback=None):
-        """Fetch full message history for session and send to active AI provider."""
+    def generate_response(
+        self,
+        session_id: int,
+        model_id: str,
+        callback: Callable[[str], None],
+        error_callback: Callable[[str], None],
+        tool_callback: Callable[[dict], None] | None = None,
+    ) -> None:
+        """Fetch full message history for session and send to active AI provider.
+        
+        Args:
+            session_id: The AI session ID to pull message history from.
+            model_id: The model identifier (e.g., "gpt-4o", "anthropic/claude-3-opus").
+            callback: Called with the AI response text on success.
+            error_callback: Called with an error message on failure.
+            tool_callback: Called when the AI requests a tool execution.
+        """
         if not model_id:
             error_callback("No active AI model selected.")
+            return
+
+        if not session_id:
+            error_callback("No active AI session. Please create or select a session first.")
             return
 
         keys = self.db.get_ai_keys()
         
         # Check if we have at least one key (or local Ollama)
-        has_keys = any(k["api_key"] for k in keys) or any(k["provider_name"] == "Ollama" for k in keys)
+        has_keys = any(k.get("api_key") for k in keys) or any(
+            k.get("provider_name") == "Ollama" for k in keys
+        )
         if not has_keys:
-            error_callback("Please configure your API keys in Settings.")
+            error_callback("Please configure your API keys in Settings > AI Settings.")
             return
 
         # Fetch message history
         raw_messages = self.db.get_ai_messages(session_id)
         
         # Format messages for the API (handle tool logic)
-        messages = []
+        messages: list[dict] = []
         for msg in raw_messages:
-            if msg["role"] == "tool":
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            
+            if role == "tool":
                 try:
-                    payload = json.loads(msg["content"])
-                    messages.append({"role": "tool", "content": payload["content"], "tool_call_id": payload["tool_call_id"]})
-                except json.JSONDecodeError:
-                    pass
-            elif msg["role"] == "assistant_tool_call":
+                    payload = json.loads(content)
+                    messages.append({
+                        "role": "tool",
+                        "content": payload.get("content", ""),
+                        "tool_call_id": payload.get("tool_call_id", ""),
+                    })
+                except (json.JSONDecodeError, KeyError):
+                    logger.debug("Failed to parse tool message content: %s", content[:100])
+                    continue
+            elif role == "assistant_tool_call":
                 try:
-                    payload = json.loads(msg["content"])
-                    messages.append(payload) # Append the raw assistant message containing tool_calls
+                    payload = json.loads(content)
+                    messages.append(payload)
                 except json.JSONDecodeError:
-                    pass
+                    logger.debug("Failed to parse tool call message: %s", content[:100])
+                    continue
             else:
-                messages.append({"role": msg["role"], "content": msg["content"]})
+                messages.append({"role": role, "content": content})
 
+        # Improved system prompt with clear sections and guidelines
         system_prompt = {
-            "role": "system", 
-            "content": "You are SwiftProxy AI Agent, an autonomous cybersecurity agent and proxy operator. You can inspect proxy history, review pending intercepted requests and responses, modify them, forward or drop them, manage interception toggles and whitelist rules, send traffic to Repeater/Intruder/Scanner/Decoder, trigger active scans, and open traffic targets in the embedded browser. For proxy-related requests, actively use the available tools to inspect the latest events first, analyze raw requests and responses before acting, then execute the necessary workflow step-by-step. When you use a tool, wait for the result before giving your final answer."
+            "role": "system",
+            "content": (
+                "You are SwiftProxy AI Agent, an autonomous cybersecurity assistant integrated into the SwiftProxy Security Suite. "
+                "Your role is to help security researchers test web applications safely and effectively.\n\n"
+                
+                "## CAPABILITIES\n"
+                "You have access to the following tools to interact with the proxy and scanner:\n"
+                "- **Proxy Control**: start/stop proxy, enable/disable request/response interception\n"
+                "- **Traffic Inspection**: browse proxy history, search by host/method/status, view full request/response details\n"
+                "- **Intercept Management**: inspect, modify, forward, or drop pending intercepted requests and responses\n"
+                "- **Whitelist Rules**: manage auto-forward rules to bypass interception for specific domains/paths\n"
+                "- **Active Scanning**: trigger vulnerability scans (SQLi, XSS, RCE, LFI, SSTI, Open Redirect, CRLF)\n"
+                "- **Tool Integration**: send traffic to Repeater (replay), Intruder (fuzzing), Decoder (encode/decode), Scanner (analysis)\n"
+                "- **Browser**: open URLs or proxy items in the embedded Chromium browser\n\n"
+                
+                "## WORKFLOW GUIDELINES\n"
+                "1. **Start with observation**: When asked about proxy state, use `get_proxy_status` first.\n"
+                "2. **Inspect before acting**: For intercept-related tasks, use `list_pending_proxy_intercepts` and `inspect_pending_proxy_intercept` before modifying.\n"
+                "3. **Review history**: Check proxy history with `get_proxy_history` or `search_proxy_history` to understand context.\n"
+                "4. **Step-by-step**: Use one tool at a time. Wait for the result before proceeding to the next step.\n"
+                "5. **Be specific**: When reporting findings, include URLs, parameter names, payloads used, and evidence.\n\n"
+                
+                "## CONSTRAINTS\n"
+                "- You cannot access files directly on the host system.\n"
+                "- You cannot execute arbitrary commands on the host.\n"
+                "- You cannot modify application code or settings outside the provided tools.\n"
+                "- Always remind users that security testing should only be performed on authorized targets.\n\n"
+                
+                "## RESPONSE FORMAT\n"
+                "- Provide clear, actionable responses.\n"
+                "- When reporting vulnerabilities, include severity, confidence, and remediation advice.\n"
+                "- If a tool returns an error, explain what went wrong and suggest alternatives."
+            ),
         }
         messages.insert(0, system_prompt)
 

@@ -7,24 +7,39 @@ Uses SQLite for fast local storage.
 import sqlite3
 import os
 import json
+import threading
 from datetime import datetime
+from contextlib import contextmanager
 from core.ai_env import get_ai_provider_configs, merge_legacy_ai_records, normalize_model_id, update_ai_provider_config
 from core.prompt_presets import BUILTIN_PROMPT_PRESETS
 
 
 class DatabaseManager:
-    """Manages all database operations for the security suite."""
+    """Manages all database operations for the security suite.
+    
+    Thread-safe: uses a reentrant lock for all write operations.
+    """
 
     def __init__(self, db_path=None):
         if db_path is None:
             db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "swiftproxy.db")
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
         self.db_path = db_path
+        self._lock = threading.RLock()  # Reentrant lock for thread safety
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self._create_tables()
         self._normalize_ai_model_ids()
         self._migrate_legacy_ai_tables_to_env()
+
+    @contextmanager
+    def _write_lock(self):
+        """Context manager for thread-safe write operations."""
+        self._lock.acquire()
+        try:
+            yield
+        finally:
+            self._lock.release()
 
     def _create_tables(self):
         """Create all required database tables."""

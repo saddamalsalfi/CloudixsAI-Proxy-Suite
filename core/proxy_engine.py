@@ -248,10 +248,21 @@ class ProxyEngine:
 
     async def _async_run_proxy(self):
         """Async portion of the proxy engine run."""
+        # SSL verification - user configurable from database
+        ssl_insecure = self.db.get_setting("proxy_ssl_insecure", "False") == "True"
+        if ssl_insecure:
+            logger.warning(
+                "SSL verification is DISABLED for proxy. "
+                "This is INSECURE and should only be used in isolated test environments. "
+                "Enable it in Proxy Settings."
+            )
+        else:
+            logger.info("SSL verification is ENABLED for proxy connections.")
+
         opts = moptions.Options(
             listen_host="127.0.0.1",
             listen_port=self.port,
-            ssl_insecure=True,
+            ssl_insecure=ssl_insecure,
             upstream_cert=False,
             # Ignore strict TLS websocket ports to prevent 502/Handshake errors
             ignore_hosts=["^.*:6002$"]

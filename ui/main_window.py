@@ -14,6 +14,13 @@ from PyQt6.QtWidgets import QApplication
 
 from core.database import DatabaseManager
 from core.proxy_engine import ProxyEngine
+from core.cert_utils import (
+    install_certificate,
+    is_certificate_installed,
+    is_ca_certificate_ready,
+    get_certificate_status,
+    generate_ca_certificate,
+)
 from core.i18n import translator, _
 from ui.styles import MAIN_STYLESHEET
 from ui.proxy_tab import ProxyTab
@@ -94,6 +101,19 @@ class MainWindow(QMainWindow):
         self.stop_proxy_act.setEnabled(False)
         self.stop_proxy_act.triggered.connect(self._stop_proxy)
         proxy_menu.addAction(self.stop_proxy_act)
+
+        proxy_menu.addSeparator()
+
+        # SSL Certificate management
+        install_cert_act = QAction(_("🔒 Install mitmproxy SSL Certificate"), self)
+        install_cert_act.triggered.connect(self._install_proxy_certificate)
+        proxy_menu.addAction(install_cert_act)
+
+        check_cert_act = QAction(_("🔍 Check Certificate Status"), self)
+        check_cert_act.triggered.connect(self._check_certificate_status)
+        proxy_menu.addAction(check_cert_act)
+
+        proxy_menu.addSeparator()
 
         # Browser menu
         browser_menu = menu_bar.addMenu(_("Browser"))
@@ -367,6 +387,90 @@ class MainWindow(QMainWindow):
         if hasattr(self, 'browser_window'):
             self.browser_window.view_cookies()
             self._open_browser_window()
+
+    def _install_proxy_certificate(self):
+        """Install the mitmproxy CA certificate into Windows trust store."""
+        from PyQt6.QtWidgets import QProgressDialog
+        
+        progress = QProgressDialog(_("Installing SSL certificate..."), None, 0, 0, self)
+        progress.setWindowTitle(_("Certificate Installation"))
+        progress.show()
+        QApplication.processEvents()
+        
+        try:
+            # First generate cert if needed
+            if not is_ca_certificate_ready():
+                progress.setLabelText(_("Generating CA certificate..."))
+                QApplication.processEvents()
+                if not generate_ca_certificate():
+                    progress.close()
+                    QMessageBox.critical(
+                        self, _("Certificate Error"),
+                        _("Failed to generate mitmproxy CA certificate.\n"
+                          "Make sure mitmproxy and cryptography are installed:\n"
+                          "pip install mitmproxy cryptography")
+                    )
+                    return
+            
+            progress.setLabelText(_("Installing certificate to Windows trust store..."))
+            QApplication.processEvents()
+            
+            success = install_certificate()
+            progress.close()
+            
+            if success:
+                QMessageBox.information(
+                    self, _("Certificate Installed"),
+                    _("✅ mitmproxy SSL certificate successfully installed!\n\n"
+                      "The embedded browser should now trust HTTPS connections through the proxy.\n"
+                      "You may need to restart the application for changes to take effect.")
+                )
+            else:
+                QMessageBox.warning(
+                    self, _("Certificate Installation"),
+                    _("⚠️ Automatic installation requires administrator privileges.\n\n"
+                      "Please install manually:\n"
+                      "1. Close this window\n"
+                      "2. Run PowerShell as Administrator\n"
+                      "3. Run: certutil -addstore Root \"%USERPROFILE%\\.mitmproxy\\mitmproxy-ca-cert.cer\"\n\n"
+                      "Or visit http://mitm.it while the proxy is running.")
+                )
+        except Exception as e:
+            progress.close()
+            QMessageBox.critical(
+                self, _("Installation Error"),
+                _("Failed to install certificate: {error}").format(error=str(e))
+            )
+    
+    def _check_certificate_status(self):
+        """Check and display the mitmproxy certificate status."""
+        status = get_certificate_status()
+        
+        cert_ready = status.get("ready", False)
+        cert_installed = status.get("installed", False)
+        cert_path = status.get("cert_path", "N/A")
+        
+        if cert_ready:
+            ready_text = _("✅ Certificate exists")
+            status_icon = "✅" if cert_installed else "⚠️"
+            installed_text = _("{icon} Installed in system trust store").format(
+                icon=status_icon) if cert_installed else _("❌ Not installed in system trust store")
+        else:
+            ready_text = _("❌ Certificate not found")
+            installed_text = _("Run 'Install mitmproxy SSL Certificate' first")
+        
+        msg = (
+            _("<h3>mitmproxy Certificate Status</h3>")
+            + f"<p><b>{ready_text}</b></p>"
+            + f"<p><b>{installed_text}</b></p>"
+            + f"<hr><p><b>Path:</b><br><code style='font-size:11px;'>{cert_path}</code></p>"
+        )
+        
+        if not cert_installed and cert_ready:
+            msg += _("<hr><p style='color:#d29922;'>⚠️ Certificate exists but is not trusted.<br>"
+                     "Use <b>Proxy → Install mitmproxy SSL Certificate</b> to install it.</p>")
+        
+        QMessageBox.information(self, _("Certificate Status"), msg)
 
     def _show_about(self):
         QMessageBox.about(

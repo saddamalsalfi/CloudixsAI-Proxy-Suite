@@ -17,6 +17,9 @@ htmlcov/
 .vscode/*
 !.vscode/settings.json
 
+# Development scratch
+scratch/
+
 # Local secrets and runtime data
 .env
 data/*.db

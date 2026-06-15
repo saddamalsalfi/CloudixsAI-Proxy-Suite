@@ -98,28 +98,7 @@ def create_splash():
     return pixmap
 
 
-def main():
-    parser = argparse.ArgumentParser(description="SwiftProxy Security Suite")
-    parser.add_argument("--mode", choices=["gui", "headless"], default="gui", help="Execution mode (gui or headless)")
-    parser.add_argument("--target", help="Target URL for headless mode")
-    parser.add_argument("--config", help="Path to config.json for headless mode")
-    parser.add_argument("--report-format", choices=["json", "sarif"], default="sarif", help="Report format (json or sarif)")
-    parser.add_argument("--out", default="report.sarif", help="Output report path")
-    args = parser.parse_args()
-
-    if args.mode == "headless":
-        if not args.target:
-            logger.error("--target is required in headless mode.")
-            sys.exit(2)
-        try:
-            from core.cli_runner import CLIRunner
-            runner = CLIRunner(args.target, args.config, args.report_format, args.out)
-            runner.run()
-        except Exception:
-            logger.exception("Fatal error during headless execution")
-            sys.exit(2)
-        return
-
+def run_gui():
     app = QApplication(sys.argv)
     app.setApplicationName("SwiftProxy Security Suite")
     app.setApplicationVersion("1.0.0")
@@ -147,6 +126,50 @@ def main():
 
     sys.exit(app.exec())
 
+def main():
+    parser = argparse.ArgumentParser(description="SwiftProxy Security Suite CLI")
+    subparsers = parser.add_subparsers(dest="command", help="Available commands")
+
+    # GUI Mode
+    parser_gui = subparsers.add_parser("gui", help="Launch Graphical User Interface")
+
+    # Scan Mode
+    parser_scan = subparsers.add_parser("scan", help="Run active vulnerability scanner")
+    parser_scan.add_argument("--target", required=True, help="Target URL")
+    parser_scan.add_argument("--config", help="Path to config.json")
+    parser_scan.add_argument("--report-format", choices=["json", "sarif"], default="sarif", help="Report format")
+    parser_scan.add_argument("--out", default="report.sarif", help="Output report path")
+
+    # Recon Mode
+    parser_recon = subparsers.add_parser("recon", help="Run reconnaissance on a target")
+    parser_recon.add_argument("--target", required=True, help="Target domain (e.g., example.com)")
+
+    # Proxy Mode
+    parser_proxy = subparsers.add_parser("proxy", help="Run intercepting proxy")
+    parser_proxy.add_argument("--port", type=int, default=8080, help="Proxy listener port")
+
+    # Decoder Mode
+    parser_decoder = subparsers.add_parser("decoder", help="Encode/Decode text")
+    parser_decoder.add_argument("--text", required=True, help="Text to decode/encode")
+    parser_decoder.add_argument("--encoding", default="smart", help="Encoding type or 'smart' for auto-detect")
+
+    # Intruder Mode
+    parser_intruder = subparsers.add_parser("intruder", help="Fuzz endpoints")
+    parser_intruder.add_argument("--request-file", required=True, help="File containing raw HTTP request with § injection points")
+    parser_intruder.add_argument("--wordlist", required=True, help="Path to wordlist file")
+
+    args = parser.parse_args()
+
+    if not args.command or args.command == "gui":
+        run_gui()
+    else:
+        try:
+            from core.cli_runner import CLIRunner
+            runner = CLIRunner(args)
+            runner.run()
+        except Exception:
+            logger.exception("Fatal error during CLI execution")
+            sys.exit(2)
 
 if __name__ == "__main__":
     main()
