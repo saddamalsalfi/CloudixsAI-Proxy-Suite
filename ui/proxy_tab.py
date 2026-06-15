@@ -222,6 +222,14 @@ class ProxyTab(QWidget):
         clear_btn.clicked.connect(self._clear_history)
         top_bar.addWidget(clear_btn)
 
+        export_har_btn = QPushButton(_("Export HAR"))
+        export_har_btn.setStyleSheet("""
+            QPushButton { background-color: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 4px; padding: 4px 10px; }
+            QPushButton:hover { background-color: #30363d; }
+        """)
+        export_har_btn.clicked.connect(self._export_har)
+        top_bar.addWidget(export_har_btn)
+
         self.count_label = QLabel(_("0 requests"))
         top_bar.addWidget(self.count_label)
         layout.addLayout(top_bar)
@@ -1079,3 +1087,30 @@ class ProxyTab(QWidget):
         self.res_text.clear()
         self.count_label.setText(_("0 requests"))
         self.entry_count_changed.emit(0)
+
+    def _export_har(self):
+        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from ui.proxy_utils import build_har_export
+        import json
+        
+        visible_entries = []
+        for row in range(self.table.rowCount()):
+            if not self.table.isRowHidden(row):
+                entry_id = self.table.item(row, 0).text()
+                data = self.entries_cache.get(entry_id)
+                if data:
+                    visible_entries.append(data)
+                    
+        if not visible_entries:
+            QMessageBox.information(self, _("Export HAR"), _("No requests to export."))
+            return
+            
+        file_path, _ = QFileDialog.getSaveFileName(self, _("Export HAR"), "proxy_history.har", "HAR Files (*.har);;All Files (*)")
+        if file_path:
+            try:
+                har_data = build_har_export(visible_entries)
+                with open(file_path, 'w', encoding='utf-8') as f:
+                    json.dump(har_data, f, indent=2)
+                QMessageBox.information(self, _("Success"), _("Successfully exported {count} requests to HAR.").format(count=len(visible_entries)))
+            except Exception as e:
+                QMessageBox.critical(self, _("Error"), _("Failed to export HAR: {err}").format(err=str(e)))

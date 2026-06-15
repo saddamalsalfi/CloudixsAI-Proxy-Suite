@@ -81,3 +81,95 @@ def build_curl_command(data):
 
     parts.append(shlex.quote(url))
     return " ".join(parts)
+
+
+def build_har_export(entries):
+    """Convert proxy history entries into a HAR format dictionary."""
+    har = {
+        "log": {
+            "version": "1.2",
+            "creator": {
+                "name": "SwiftProxy Security Suite",
+                "version": "1.0.0"
+            },
+            "entries": []
+        }
+    }
+
+    for data in entries:
+        method = data.get("method", "GET")
+        scheme = data.get("scheme", "https")
+        host = data.get("host", "")
+        path = data.get("path", "/")
+        qs = data.get("query_string", "")
+        url = f"{scheme}://{host}{path}"
+        if qs:
+            url += f"?{qs}"
+
+        # Request headers
+        req_headers_raw = data.get("request_headers", "")
+        req_headers = []
+        for line in req_headers_raw.splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                req_headers.append({"name": k.strip(), "value": v.strip()})
+
+        # Response headers
+        res_headers_raw = data.get("response_headers", "")
+        res_headers = []
+        for line in res_headers_raw.splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                res_headers.append({"name": k.strip(), "value": v.strip()})
+
+        timestamp = data.get("timestamp", datetime.now(timezone.utc).isoformat())
+        try:
+            # Convert basic string time to ISO if needed, or assume it's valid
+            if not timestamp.endswith("Z") and "+" not in timestamp:
+                dt = datetime.strptime(timestamp, "%Y-%m-%d %H:%M:%S")
+                timestamp = dt.replace(tzinfo=timezone.utc).isoformat()
+        except:
+            pass
+
+        entry = {
+            "startedDateTime": timestamp,
+            "time": 0,
+            "request": {
+                "method": method,
+                "url": url,
+                "httpVersion": "HTTP/1.1",
+                "cookies": [],
+                "headers": req_headers,
+                "queryString": [],
+                "headersSize": -1,
+                "bodySize": len(data.get("request_body", "")),
+                "postData": {
+                    "mimeType": "application/x-www-form-urlencoded",
+                    "text": data.get("request_body", "")
+                } if data.get("request_body") else None
+            },
+            "response": {
+                "status": int(data.get("status_code", 0)),
+                "statusText": "",
+                "httpVersion": "HTTP/1.1",
+                "cookies": [],
+                "headers": res_headers,
+                "content": {
+                    "size": data.get("content_length", len(data.get("response_body", ""))),
+                    "mimeType": "text/html",
+                    "text": data.get("response_body", "")
+                },
+                "redirectURL": "",
+                "headersSize": -1,
+                "bodySize": data.get("content_length", len(data.get("response_body", "")))
+            },
+            "cache": {},
+            "timings": {
+                "send": 0,
+                "wait": 0,
+                "receive": 0
+            }
+        }
+        har["log"]["entries"].append(entry)
+
+    return har
