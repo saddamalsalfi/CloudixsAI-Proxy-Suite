@@ -1,4 +1,4 @@
-# SwiftProxy Common Payloads - Quick Reference Wordlist
+# CloudixsAI Proxy Common Payloads - Quick Reference Wordlist
 # Combined essentials for fast initial testing
 
 # ── Basic Credentials ──

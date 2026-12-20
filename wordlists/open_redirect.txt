@@ -1,4 +1,4 @@
-# SwiftProxy Open Redirect Payloads
+# CloudixsAI Proxy Open Redirect Payloads
 # Covers: Parameter-based, header-based, protocol bypass, path manipulation
 
 # ── Basic Open Redirect ──

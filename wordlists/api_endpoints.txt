@@ -1,4 +1,4 @@
-# SwiftProxy API Endpoint Discovery Wordlist
+# CloudixsAI Proxy API Endpoint Discovery Wordlist
 # Common API paths for REST, GraphQL, and web services
 
 # ── Common API Paths ──

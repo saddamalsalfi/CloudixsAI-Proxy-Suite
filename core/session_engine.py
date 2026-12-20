@@ -1,5 +1,5 @@
 """
-SwiftProxy - Correlation & Session Handling Engine
+CloudixsAI Proxy - Correlation & Session Handling Engine
 Automatically extracts dynamic variables from responses and injects them into subsequent requests.
 """
 

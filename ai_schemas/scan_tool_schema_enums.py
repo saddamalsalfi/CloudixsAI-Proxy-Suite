@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Shared Enumerations & Type Definitions
+CloudixsAI Proxy Suite - Shared Enumerations & Type Definitions
 Centralized enums for severity levels, confidence ratings, and vulnerability types.
 """
 

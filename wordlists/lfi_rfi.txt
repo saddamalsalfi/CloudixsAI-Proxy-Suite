@@ -1,4 +1,4 @@
-# SwiftProxy Local/Remote File Inclusion Payloads
+# CloudixsAI Proxy Local/Remote File Inclusion Payloads
 # Covers: LFI, RFI, Path Traversal, PHP wrappers, log poisoning
 
 # ── Basic Path Traversal ──

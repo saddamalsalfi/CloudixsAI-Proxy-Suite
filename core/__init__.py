@@ -1,1 +1,1 @@
-# SwiftProxy Security Suite - Core Module
+# CloudixsAI Proxy Suite - Core Module

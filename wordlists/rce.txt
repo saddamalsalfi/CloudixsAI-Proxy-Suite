@@ -1,4 +1,4 @@
-# SwiftProxy Remote Code Execution Payloads
+# CloudixsAI Proxy Remote Code Execution Payloads
 # Covers: Command injection, blind RCE, time-based, PHP/ASP/Java code exec
 
 # ── Basic Command Injection (Linux) ──

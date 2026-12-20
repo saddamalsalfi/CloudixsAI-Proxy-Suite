@@ -1,6 +1,7 @@
 """
-SwiftProxy Security Suite - Intruder/Fuzzer Engine
+CloudixsAI Proxy Suite - Intruder/Fuzzer Engine
 Automates sending modified requests with payloads from wordlists.
+Supports: multi-payload sets, custom variables, payload processors, prefix/suffix.
 """
 
 import requests
@@ -10,8 +11,13 @@ import re
 import itertools
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from PyQt6.QtCore import QObject, pyqtSignal, QThread
+from core.intruder_payload_manager import PayloadManager, PayloadSet
+from core.intruder_processors import PayloadProcessor, RawProcessor, CompositeProcessor
+from core.logging_utils import get_logger
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+logger = get_logger("intruder_engine")
 
 
 class IntruderSignals(QObject):
@@ -24,12 +30,22 @@ class IntruderSignals(QObject):
 class IntruderWorker(QThread):
     """Background worker for running multi-directional intruder attacks."""
 
-    def __init__(self, raw_request, payloads_list, attack_type="Sniper", marker="§", parent=None):
+    def __init__(self, raw_request, payloads_list, attack_type="Sniper", marker="§",
+                 processors: list = None, parent=None):
+        """
+        Args:
+            raw_request: Raw HTTP request template with § markers
+            payloads_list: List of lists, each sublist = payloads for one position
+            attack_type: Sniper, Battering Ram, Pitchfork, Cluster Bomb
+            marker: The injection point marker character
+            processors: Optional list of PayloadProcessor per payload position (None=Raw)
+        """
         super().__init__(parent)
         self.raw_request = raw_request
         self.payloads_list = payloads_list
         self.attack_type = attack_type
         self.marker = marker
+        self.processors = processors or []
         self.signals = IntruderSignals()
         self._is_cancelled = False
         self.timeout = 15
@@ -39,17 +55,28 @@ class IntruderWorker(QThread):
     def cancel(self):
         self._is_cancelled = True
 
+    def _process_payload(self, payload: str, position_index: int = 0) -> str:
+        """Apply processor to a payload string."""
+        proc_idx = position_index
+        if self.processors and proc_idx < len(self.processors):
+            proc = self.processors[proc_idx]
+            if proc and not isinstance(proc, RawProcessor):
+                return proc.process(payload)
+        return payload
+
     def _generate_requests(self):
+        """Generate all (display_payload, modified_request) tuples."""
         pattern = re.compile(r'§(.*?)§')
         matches = list(pattern.finditer(self.raw_request))
-        
+
         if not matches:
             # Fallback for old marker style without closing boundary
             if "§" in self.raw_request:
                 reqs = []
                 payloads = self.payloads_list[0] if self.payloads_list else []
                 for p in payloads:
-                    reqs.append((p, self.raw_request.replace("§", p, 1)))
+                    processed = self._process_payload(p, 0)
+                    reqs.append((processed, self.raw_request.replace("§", processed, 1)))
                 return reqs
             return []
 
@@ -63,48 +90,62 @@ class IntruderWorker(QThread):
                     for i, m in enumerate(matches):
                         start = m.start() + offset
                         end = m.end() + offset
-                        replacement = payload if i == match_idx else m.group(1)
+                        if i == match_idx:
+                            replacement = self._process_payload(payload, 0)
+                            payload_display = replacement
+                        else:
+                            replacement = m.group(1)
                         req = req[:start] + replacement + req[end:]
                         offset += len(replacement) - (end - start)
-                    reqs.append((payload, req))
-                    
+                    reqs.append((payload_display, req))
+
         elif self.attack_type == "Battering Ram":
             payloads = self.payloads_list[0] if self.payloads_list else []
             for payload in payloads:
                 req = self.raw_request
                 offset = 0
+                processed = self._process_payload(payload, 0)
                 for m in matches:
                     start = m.start() + offset
                     end = m.end() + offset
-                    replacement = payload
-                    req = req[:start] + replacement + req[end:]
-                    offset += len(replacement) - (end - start)
-                reqs.append((payload, req))
-                
+                    req = req[:start] + processed + req[end:]
+                    offset += len(processed) - (end - start)
+                reqs.append((processed, req))
+
         elif self.attack_type == "Pitchfork":
             for p_tuple in zip(*self.payloads_list):
                 req = self.raw_request
                 offset = 0
+                display_parts = []
                 for i, m in enumerate(matches):
                     start = m.start() + offset
                     end = m.end() + offset
-                    replacement = p_tuple[i] if i < len(p_tuple) else m.group(1)
-                    req = req[:start] + replacement + req[end:]
-                    offset += len(replacement) - (end - start)
-                reqs.append((", ".join(p_tuple), req))
-                
+                    if i < len(p_tuple):
+                        processed = self._process_payload(p_tuple[i], i)
+                    else:
+                        processed = m.group(1)
+                    display_parts.append(processed)
+                    req = req[:start] + processed + req[end:]
+                    offset += len(processed) - (end - start)
+                reqs.append((", ".join(display_parts), req))
+
         elif self.attack_type == "Cluster Bomb":
             for p_tuple in itertools.product(*self.payloads_list):
                 req = self.raw_request
                 offset = 0
+                display_parts = []
                 for i, m in enumerate(matches):
                     start = m.start() + offset
                     end = m.end() + offset
-                    replacement = p_tuple[i] if i < len(p_tuple) else m.group(1)
-                    req = req[:start] + replacement + req[end:]
-                    offset += len(replacement) - (end - start)
-                reqs.append((", ".join(p_tuple), req))
-                
+                    if i < len(p_tuple):
+                        processed = self._process_payload(p_tuple[i], i)
+                    else:
+                        processed = m.group(1)
+                    display_parts.append(processed)
+                    req = req[:start] + processed + req[end:]
+                    offset += len(processed) - (end - start)
+                reqs.append((", ".join(display_parts), req))
+
         return reqs
 
     def _send_request(self, payload_display, modified_request):
@@ -136,7 +177,7 @@ class IntruderWorker(QThread):
 
             from core.session_engine import SessionEngine
             method, url, headers, body = SessionEngine.get_instance().process_requests_args(method, url, headers, body)
-            
+
             # Recalculate content-length natively by requests
             h = {k: v for k, v in headers.items() if k.lower() != 'content-length'}
 
@@ -171,22 +212,22 @@ class IntruderWorker(QThread):
     def run(self):
         reqs = self._generate_requests()
         total = len(reqs)
-        
+
         if total == 0:
             self.signals.finished.emit()
             return
 
         completed = 0
-        
+
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             future_to_req = {}
             for payload_display, req_text in reqs:
                 if self._is_cancelled:
                     break
-                
+
                 if self.throttle_ms > 0:
                     time.sleep(self.throttle_ms / 1000.0)
-                    
+
                 future = executor.submit(self._send_request, payload_display, req_text)
                 future_to_req[future] = payload_display
 

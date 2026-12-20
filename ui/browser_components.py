@@ -1,4 +1,4 @@
-"""Reusable browser components for SwiftProxy."""
+"""Reusable browser components for CloudixsAI Proxy."""
 
 from PyQt6.QtCore import Qt, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget

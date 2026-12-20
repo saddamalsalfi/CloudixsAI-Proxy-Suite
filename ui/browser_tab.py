@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Embedded Browser Tab
+CloudixsAI Proxy Suite - Embedded Browser Tab
 Full Chromium-based browser integrated within the security suite.
 Routes all traffic through the built-in proxy for interception.
 """
@@ -22,7 +22,7 @@ class BrowserWindow(QWidget):
 
     def __init__(self, proxy_engine=None, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(_("SwiftProxy Browser"))
+        self.setWindowTitle(_("CloudixsAI Proxy Browser"))
         self.resize(1200, 800)
         self.proxy_engine = proxy_engine
         self.profile = None
@@ -41,7 +41,7 @@ class BrowserWindow(QWidget):
             proxy.setPort(self.proxy_engine.port)
             QNetworkProxy.setApplicationProxy(proxy)
             
-        self.profile = QWebEngineProfile("SwiftProxy", self)
+        self.profile = QWebEngineProfile("CloudixsAIProxy", self)
         self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.NoCache)
         self.profile.setPersistentCookiesPolicy(
             QWebEngineProfile.PersistentCookiesPolicy.AllowPersistentCookies

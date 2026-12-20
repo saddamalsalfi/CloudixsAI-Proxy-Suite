@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - CLI Runner (Headless Mode)
+CloudixsAI Proxy Suite - CLI Runner (Headless Mode)
 Handles execution of all tools without GUI for CI/CD and terminal usage.
 """
 
@@ -51,7 +51,7 @@ class CLIRunner:
         out_path = self.args.out
         
         config = self._load_scan_config(config_path)
-        logger.info("Starting SwiftProxy Headless Scan on: %s", target_url)
+        logger.info("Starting CloudixsAI Proxy Headless Scan on: %s", target_url)
         
         logger.info("Phase 1: Crawling target (Max Pages: %s)", config["max_pages"])
         self.crawler_results = []
@@ -139,7 +139,7 @@ class CLIRunner:
             "version": "2.1.0",
             "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
             "runs": [{
-                "tool": {"driver": {"name": "SwiftProxy Security Suite", "version": "1.0.0", "rules": []}},
+                "tool": {"driver": {"name": "CloudixsAI Proxy Suite", "version": "1.0.0", "rules": []}},
                 "results": []
             }]
         }

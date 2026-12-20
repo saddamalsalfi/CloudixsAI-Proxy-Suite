@@ -1,5 +1,5 @@
 """
-SwiftProxy - Session & Correlation Tab UI
+CloudixsAI Proxy - Session & Correlation Tab UI
 Allows configuring rules to auto-extract and inject dynamic tokens.
 """
 

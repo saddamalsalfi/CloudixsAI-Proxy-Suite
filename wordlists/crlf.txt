@@ -1,4 +1,4 @@
-# SwiftProxy CRLF / HTTP Header Injection Payloads
+# CloudixsAI Proxy CRLF / HTTP Header Injection Payloads
 # Covers: Response splitting, header injection, request smuggling
 
 # ── Basic CRLF Injection ──

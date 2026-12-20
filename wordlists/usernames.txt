@@ -1,4 +1,4 @@
-# SwiftProxy Username Wordlist
+# CloudixsAI Proxy Username Wordlist
 # Common usernames for authentication testing
 admin
 administrator

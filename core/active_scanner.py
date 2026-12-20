@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Active Scanner Engine
+CloudixsAI Proxy Suite - Active Scanner Engine
 Performs active vulnerability scanning by injecting payloads into HTTP requests.
 Detects: SQLi, XSS, RCE, Path Traversal, SSTI, Open Redirect, CRLF
 """

@@ -87,7 +87,7 @@ def build_har_export(entries):
         "log": {
             "version": "1.2",
             "creator": {
-                "name": "SwiftProxy Security Suite",
+                "name": "CloudixsAI Proxy Suite",
                 "version": "1.0.0"
             },
             "entries": []

@@ -18,7 +18,7 @@ def qapp():
 
 
 def test_add_scope_host_deduplicates_entries(tmp_path, qapp):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         tab = TargetTab(db)
         tab.add_scope_host("example.com")

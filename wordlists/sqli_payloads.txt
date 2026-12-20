@@ -1,4 +1,4 @@
-# SwiftProxy SQL Injection Payloads
+# CloudixsAI Proxy SQL Injection Payloads
 # Covers: Error-based, Union-based, Boolean-blind, Time-blind, NoSQL, Second-order
 
 # ── Error-Based SQLi ──

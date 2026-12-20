@@ -1,6 +1,6 @@
 {
-    "name": "run_swiftproxy_scan",
-    "description": "Execute a headless automated security scan against a target web application using SwiftProxy Security Suite.",
+    "name": "run_cloudixsai_proxy_scan",
+    "description": "Execute a headless automated security scan against a target web application using CloudixsAI Proxy Suite.",
     "parameters": {
         "type": "object",
         "properties": {

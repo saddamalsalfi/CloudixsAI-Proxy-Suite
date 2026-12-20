@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Professional Dark Theme Styles
+CloudixsAI Proxy Suite - Professional Dark Theme Styles
 """
 
 MAIN_STYLESHEET = """

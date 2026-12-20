@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Certificate Management Utilities
+CloudixsAI Proxy Suite - Certificate Management Utilities
 Handles mitmproxy CA certificate generation, installation, and trust setup.
 """
 

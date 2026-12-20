@@ -142,7 +142,7 @@ class DummyMainWindow:
 
 
 def test_ai_tool_executor_saves_tool_result(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         messages = []
         session_id = db.create_ai_session("test")
@@ -156,7 +156,7 @@ def test_ai_tool_executor_saves_tool_result(tmp_path):
                     "arguments": json.dumps({
                         "operation": "encode",
                         "format": "base64",
-                        "text": "swiftproxy",
+                        "text": "cloudixsai_proxy",
                     }),
                 },
             }
@@ -170,14 +170,14 @@ def test_ai_tool_executor_saves_tool_result(tmp_path):
 
         payload = json.loads(tool_messages[0]["content"])
         assert payload["tool_call_id"] == "tool-1"
-        assert payload["content"] == "c3dpZnRwcm94eQ=="
+        assert payload["content"] == "Y2xvdWRpeHNhaV9wcm94eQ=="
         assert messages and messages[0][0] == "system"
     finally:
         db.close()
 
 
 def test_ai_tool_executor_returns_latest_proxy_history_first(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         db.add_proxy_entry("GET", "https", "one.example", 443, "/first")
         db.add_proxy_entry("POST", "https", "two.example", 443, "/second")
@@ -193,7 +193,7 @@ def test_ai_tool_executor_returns_latest_proxy_history_first(tmp_path):
 
 
 def test_ai_tool_executor_controls_proxy_intercepts_and_status(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         main_window = DummyMainWindow()
         executor = AIToolExecutor(db, lambda role, content: None, lambda: main_window)
@@ -222,7 +222,7 @@ def test_ai_tool_executor_controls_proxy_intercepts_and_status(tmp_path):
 
 
 def test_ai_tool_executor_opens_browser_and_sends_proxy_items_to_workspace(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         entry_id = db.add_proxy_entry(
             "GET",
@@ -230,7 +230,7 @@ def test_ai_tool_executor_opens_browser_and_sends_proxy_items_to_workspace(tmp_p
             "example.com",
             443,
             "/dashboard",
-            request_headers="User-Agent: SwiftProxy\n",
+            request_headers="User-Agent: CloudixsAI-Proxy\n",
             response_headers="Content-Type: text/html\n",
             response_body="<html></html>",
             status_code=200,

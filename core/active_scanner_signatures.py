@@ -54,7 +54,7 @@ XSS_DETECT = [
     re.compile(r"onfocus=['\"]?alert\(", re.I),
 ]
 
-RCE_CANARY = "swiftproxy_rce_7x7"
+RCE_CANARY = "cloudixsai_proxy_rce_7x7"
 RCE_ECHO_PAYLOADS = [
     f"; echo {RCE_CANARY}", f"| echo {RCE_CANARY}",
     f"` echo {RCE_CANARY} `", f"$( echo {RCE_CANARY} )",
@@ -86,6 +86,6 @@ REDIRECT_PAYLOADS = [
 ]
 
 CRLF_PAYLOADS = [
-    ("%0d%0aX-Injected:SwiftProxy", "X-Injected:SwiftProxy"),
-    ("%0aX-Injected:SwiftProxy", "X-Injected:SwiftProxy"),
+    ("%0d%0aX-Injected:CloudixsAI-Proxy", "X-Injected:CloudixsAI-Proxy"),
+    ("%0aX-Injected:CloudixsAI-Proxy", "X-Injected:CloudixsAI-Proxy"),
 ]

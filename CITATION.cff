@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use CloudixsAI-Proxy-Suite in your work, please cite this software."
+type: software
+title: "CloudixsAI-Proxy-Suite"
+authors:
+  - family-names: "Al-Slfi"
+    given-names: "Saddam"
+    email: "saddamalsalfi@qau.edu.ye"
+    orcid: "https://orcid.org/0000-0002-4006-0193"
+repository-code: "https://github.com/saddamalsalfi/CloudixsAI-Proxy-Suite"
+license: "MIT"

@@ -3,7 +3,7 @@ from core.recon_engine import ReconEngine
 
 
 def test_database_creates_scope_recon_table(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         tables = {
             row[0]
@@ -17,7 +17,7 @@ def test_database_creates_scope_recon_table(tmp_path):
 
 
 def test_recon_engine_can_store_and_load_recon_info(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         engine = ReconEngine(db)
         engine._save_and_emit("example.com", "IP", "127.0.0.1")
@@ -33,9 +33,9 @@ def test_recon_engine_can_store_and_load_recon_info(tmp_path):
 def test_database_migrates_and_drops_legacy_ai_tables(tmp_path, monkeypatch):
     env_file = tmp_path / ".env"
     env_file.write_text("# test env\n", encoding="utf-8")
-    monkeypatch.setenv("SWIFTPROXY_ENV_FILE", str(env_file))
+    monkeypatch.setenv("CLOUDIXSAI_PROXY_ENV_FILE", str(env_file))
 
-    db_path = tmp_path / "swiftproxy.db"
+    db_path = tmp_path / "cloudixsai_proxy.db"
 
     import sqlite3
 
@@ -67,7 +67,7 @@ def test_database_migrates_and_drops_legacy_ai_tables(tmp_path, monkeypatch):
 
 
 def test_database_normalizes_bare_gemini_model_ids(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         db.add_ai_model("gemini-2.5-flash", "Gemini 2.5 Flash")
 
@@ -79,7 +79,7 @@ def test_database_normalizes_bare_gemini_model_ids(tmp_path):
 
 
 def test_database_seeds_bilingual_prompt_presets_and_localizes_display(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         presets = db.get_prompt_presets(module_name="proxy", preset_kind="command", language_code="ar")
         assert presets
@@ -94,7 +94,7 @@ def test_database_seeds_bilingual_prompt_presets_and_localizes_display(tmp_path)
 
 
 def test_database_supports_prompt_preset_crud(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         preset_id = db.add_prompt_preset(
             preset_key="custom_decoder_helper",
@@ -130,7 +130,7 @@ def test_database_supports_prompt_preset_crud(tmp_path):
 
 
 def test_recon_engine_saved_results_are_newest_first(tmp_path):
-    db = DatabaseManager(str(tmp_path / "swiftproxy.db"))
+    db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
         engine = ReconEngine(db)
         engine._save_and_emit("example.com", "IP", "127.0.0.1")

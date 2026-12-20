@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite
+CloudixsAI Proxy Suite
 Professional Web Application Security Testing Platform
 
 Usage:
@@ -59,14 +59,14 @@ def create_splash():
     font = QFont("Segoe UI", 28, QFont.Weight.Bold)
     painter.setFont(font)
     painter.drawText(pixmap.rect().adjusted(0, 60, 0, -100),
-                     Qt.AlignmentFlag.AlignHCenter, "SwiftProxy")
+                     Qt.AlignmentFlag.AlignHCenter, "CloudixsAI")
 
     # Subtitle
     painter.setPen(QColor("#8b949e"))
     font = QFont("Segoe UI", 14)
     painter.setFont(font)
     painter.drawText(pixmap.rect().adjusted(0, 110, 0, -80),
-                     Qt.AlignmentFlag.AlignHCenter, "Security Suite")
+                     Qt.AlignmentFlag.AlignHCenter, "Proxy Suite")
 
     # Version
     painter.setPen(QColor("#484f58"))
@@ -128,7 +128,7 @@ def run_gui():
     sys.exit(app.exec())
 
 def main():
-    parser = argparse.ArgumentParser(description="SwiftProxy Security Suite CLI")
+    parser = argparse.ArgumentParser(description="CloudixsAI Proxy Suite CLI")
     parser.add_argument("--version", action="version", version=f"{__app_name__} {__version__}")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 

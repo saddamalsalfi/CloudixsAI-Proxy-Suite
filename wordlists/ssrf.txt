@@ -1,4 +1,4 @@
-# SwiftProxy Server-Side Request Forgery Payloads
+# CloudixsAI Proxy Server-Side Request Forgery Payloads
 # Covers: Internal services, cloud metadata, localhost bypasses
 
 # ── Localhost Bypass ──

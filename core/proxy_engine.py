@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Proxy Engine
+CloudixsAI Proxy Suite - Proxy Engine
 Intercepting HTTP/HTTPS proxy that captures all browser traffic.
 Runs mitmproxy in a background thread and communicates with the UI.
 """

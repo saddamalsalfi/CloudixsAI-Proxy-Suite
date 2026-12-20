@@ -1,4 +1,4 @@
-"""Logging helpers for SwiftProxy."""
+"""Logging helpers for CloudixsAI Proxy."""
 
 import logging
 import os
@@ -9,7 +9,7 @@ DEFAULT_LOG_FORMAT = "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 
 def configure_logging(level: str | None = None) -> None:
     """Configure application logging once."""
-    level_name = (level or os.getenv("SWIFTPROXY_LOG_LEVEL", "INFO")).upper()
+    level_name = (level or os.getenv("CLOUDIXSAI_PROXY_LOG_LEVEL", "INFO")).upper()
     log_level = getattr(logging, level_name, logging.INFO)
 
     root_logger = logging.getLogger()
@@ -20,7 +20,7 @@ def configure_logging(level: str | None = None) -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Return a namespaced SwiftProxy logger."""
-    if name.startswith("swiftproxy"):
+    """Return a namespaced CloudixsAI Proxy logger."""
+    if name.startswith("cloudixsai_proxy"):
         return logging.getLogger(name)
-    return logging.getLogger(f"swiftproxy.{name}")
+    return logging.getLogger(f"cloudixsai_proxy.{name}")

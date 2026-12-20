@@ -1,5 +1,5 @@
 """
-SwiftProxy - Web Crawler / Spider Engine
+CloudixsAI Proxy - Web Crawler / Spider Engine
 Crawls a target domain to discover hidden paths, endpoints, and parameters.
 """
 
@@ -40,7 +40,7 @@ class CrawlerWorker(QThread):
         self.domain = urlparse(self.start_url).netloc
         self.session = requests.Session()
         self.session.headers.update({
-            'User-Agent': 'SwiftProxy/1.0 (Crawler)',
+            'User-Agent': 'CloudixsAI-Proxy/1.0 (Crawler)',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
         })
 
@@ -85,7 +85,7 @@ class CrawlerWorker(QThread):
                     "status_code": resp.status_code,
                     "mime_type": resp.headers.get('Content-Type', '').split(';')[0],
                     "content_length": len(resp.content),
-                    "request_headers": "User-Agent: SwiftProxy/1.0 (Crawler)\n",
+                    "request_headers": "User-Agent: CloudixsAI-Proxy/1.0 (Crawler)\n",
                     "request_body": "",
                     "response_headers": "\\n".join(f"{k}: {v}" for k, v in resp.headers.items()),
                     "response_body": resp.text[:50000] if 'text' in resp.headers.get('Content-Type', '') else "[Binary/Large Content]"

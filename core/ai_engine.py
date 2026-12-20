@@ -1,5 +1,5 @@
 """
-SwiftProxy - AI Engine
+CloudixsAI Proxy - AI Engine
 Handles communication with AI providers using OpenAI-compatible APIs.
 """
 
@@ -296,7 +296,7 @@ class AIEngine(QObject):
                 "type": "function",
                 "function": {
                     "name": "send_proxy_item_to_workspace",
-                    "description": "Send a stored history entry or pending intercept into another SwiftProxy workspace such as Repeater, Intruder, Decoder, or Scanner for deeper manual analysis.",
+                    "description": "Send a stored history entry or pending intercept into another CloudixsAI Proxy workspace such as Repeater, Intruder, Decoder, or Scanner for deeper manual analysis.",
                     "parameters": {
                         "type": "object",
                         "properties": {
@@ -456,7 +456,7 @@ class AIEngine(QObject):
         system_prompt = {
             "role": "system",
             "content": (
-                "You are SwiftProxy AI Agent, an autonomous cybersecurity assistant integrated into the SwiftProxy Security Suite. "
+                "You are CloudixsAI Assistant, an autonomous cybersecurity assistant integrated into the CloudixsAI Proxy Suite. "
                 "Your role is to help security researchers test web applications safely and effectively.\n\n"
                 
                 "## CAPABILITIES\n"

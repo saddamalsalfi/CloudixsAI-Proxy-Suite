@@ -1,4 +1,4 @@
-"""AI tool-call execution helpers for SwiftProxy."""
+"""AI tool-call execution helpers for CloudixsAI Proxy."""
 
 import base64
 import html

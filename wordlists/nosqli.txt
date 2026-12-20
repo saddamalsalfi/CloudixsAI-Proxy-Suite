@@ -1,4 +1,4 @@
-# SwiftProxy NoSQL Injection Payloads
+# CloudixsAI Proxy NoSQL Injection Payloads
 # Covers: MongoDB, CouchDB, DynamoDB, Firebase
 
 # ── Basic NoSQL Detection ──

@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Main Window
+CloudixsAI Proxy Suite - Main Window
 Professional security testing tool inspired by Burp Suite.
 """
 
@@ -35,7 +35,7 @@ from ui.ai_tab import AITab
 class MainWindow(QMainWindow):
     """Main application window."""
 
-    APP_NAME = "SwiftProxy Security Suite"
+    APP_NAME = "CloudixsAI Proxy Suite"
     APP_VERSION = __version__  # Sourced from core.__about__
 
     def __init__(self):
@@ -491,6 +491,18 @@ class MainWindow(QMainWindow):
             "<hr>"
             "<p><b>WARNING:</b> This tool is for authorized security testing only.</p>"
         )
+
+    def send_to_intruder(self, raw_request):
+        """Send a raw request to the Intruder tab from Repeater."""
+        if hasattr(self, 'intruder_tab'):
+            self.intruder_tab.load_request(raw_request)
+            self.tabs.setCurrentWidget(self.intruder_tab)
+
+    def send_to_repeater(self, raw_request):
+        """Send a raw request to the Repeater tab from Intruder."""
+        if hasattr(self, 'repeater_tab'):
+            self.repeater_tab.load_request(raw_request)
+            self.tabs.setCurrentWidget(self.repeater_tab)
 
     def closeEvent(self, event):
         self.proxy_engine.stop()

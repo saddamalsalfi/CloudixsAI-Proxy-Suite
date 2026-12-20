@@ -1,5 +1,5 @@
 """
-SwiftProxy - AI Assistant Tab
+CloudixsAI Proxy - AI Assistant Tab
 Provides a chat interface and provider management.
 """
 
@@ -328,7 +328,7 @@ class AITab(QWidget):
         input_layout = QHBoxLayout()
         self.chat_input = QTextEdit()
         self.chat_input.setFixedHeight(80)
-        self.chat_input.setPlaceholderText(_("Ask SwiftProxy AI... (Press Enter to send, Shift+Enter for new line)"))
+        self.chat_input.setPlaceholderText(_("Ask CloudixsAI Assistant... (Press Enter to send, Shift+Enter for new line)"))
         self.chat_input.setStyleSheet("""
             QTextEdit {
                 background-color: #161b22;
@@ -535,7 +535,7 @@ class AITab(QWidget):
         self.current_session_id = self.db.create_ai_session(_("New Chat"))
         self.load_sessions()
         self.chat_display.clear()
-        self._append_message("system", "Hello! I am SwiftProxy AI. How can I help you secure your target today?")
+        self._append_message("system", "Hello! I am CloudixsAI Assistant. How can I help you secure your target today?")
 
     def _delete_chat(self):
         idx = self.session_list.currentRow()
@@ -550,7 +550,7 @@ class AITab(QWidget):
         self.chat_display.clear()
         messages = self.db.get_ai_messages(self.current_session_id)
         if not messages:
-            self._append_message("system", "Hello! I am SwiftProxy AI. How can I help you secure your target today?")
+            self._append_message("system", "Hello! I am CloudixsAI Assistant. How can I help you secure your target today?")
         for msg in messages:
             self._append_message(msg["role"], msg["content"])
 
@@ -569,7 +569,7 @@ class AITab(QWidget):
             name = "You"
         elif role == "assistant":
             color = "#3fb950"
-            name = "SwiftProxy AI"
+            name = "CloudixsAI Assistant"
         elif role == "assistant_tool_call":
             color = "#d29922"
             name = "🛠️ Agent Action"

@@ -1,4 +1,4 @@
-"""Built-in bilingual prompt and command presets for SwiftProxy."""
+"""Built-in bilingual prompt and command presets for CloudixsAI Proxy."""
 
 BUILTIN_PROMPT_PRESETS = [
     {

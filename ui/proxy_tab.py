@@ -1,5 +1,5 @@
 """
-SwiftProxy - Proxy Tab UI
+CloudixsAI Proxy - Proxy Tab UI
 Displays intercepted HTTP traffic and allows modifying paused requests.
 """
 

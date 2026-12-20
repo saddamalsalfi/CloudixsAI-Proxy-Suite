@@ -1,4 +1,4 @@
-# SwiftProxy Common Subdomains for Enumeration
+# CloudixsAI Proxy Common Subdomains for Enumeration
 
 www
 mail

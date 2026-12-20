@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Database Engine
+CloudixsAI Proxy Suite - Database Engine
 Handles persistent storage of proxy history, scan results, and project data.
 Uses SQLite for fast local storage.
 """
@@ -22,7 +22,7 @@ class DatabaseManager:
 
     def __init__(self, db_path=None):
         if db_path is None:
-            db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "swiftproxy.db")
+            db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "cloudixsai_proxy.db")
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
         self.db_path = db_path
         self._lock = threading.RLock()  # Reentrant lock for thread safety

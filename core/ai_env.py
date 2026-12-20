@@ -38,7 +38,7 @@ def _provider_spec_by_name(provider_name: str) -> tuple[int, dict[str, Any]] | t
 
 
 def get_env_file_path() -> str:
-    custom = os.getenv("SWIFTPROXY_ENV_FILE")
+    custom = os.getenv("CLOUDIXSAI_PROXY_ENV_FILE")
     if custom:
         return custom
     return os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
@@ -303,7 +303,7 @@ def format_ai_provider_error(error: Exception | str, model_id: str = "", keys: l
     ):
         return (
             "This Gemini model was routed through LiteLLM's native Google/Vertex integration, which needs extra Google SDK packages. "
-            "SwiftProxy is now configured to prefer the OpenAI-compatible Gemini endpoint when `GEMINI_API_KEY` and `GEMINI_API_BASE` are set. "
+            "CloudixsAI Proxy is now configured to prefer the OpenAI-compatible Gemini endpoint when `GEMINI_API_KEY` and `GEMINI_API_BASE` are set. "
             "If this error still appears, verify that the model ID uses a Gemini slug (for example `gemini/gemini-2.5-flash` or `gemini-2.5-flash`) and that your Gemini base URL is valid.\n\n"
             f"Provider message: {text}"
         )

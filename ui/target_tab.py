@@ -1,5 +1,5 @@
 """
-SwiftProxy - Target / Sitemap Tab UI
+CloudixsAI Proxy - Target / Sitemap Tab UI
 Manages target scope and displays discovered sitemap.
 """
 

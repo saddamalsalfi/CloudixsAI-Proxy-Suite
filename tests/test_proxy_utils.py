@@ -18,7 +18,7 @@ def test_build_raw_request_supports_absolute_target():
         "scheme": "https",
         "host": "example.com",
         "path": "/api",
-        "request_headers": "User-Agent: SwiftProxy\n",
+        "request_headers": "User-Agent: CloudixsAI-Proxy\n",
         "request_body": "x=1",
     }
     raw = build_raw_request(data, use_absolute_url=True)

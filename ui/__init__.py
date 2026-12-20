@@ -1,1 +1,1 @@
-# SwiftProxy Security Suite - UI Module
+# CloudixsAI Proxy Suite - UI Module

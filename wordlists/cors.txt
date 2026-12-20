@@ -1,0 +1,170 @@
+# ============================================================
+# CORS (Cross-Origin Resource Sharing) Misconfiguration Checks
+# ============================================================
+# Covers: Origin reflection, wildcard, null origin, subdomain
+#         bypass, preflight bypass, trust chaining
+# ============================================================
+
+# ----------------------------------------------------------
+# ORIGIN REFLECTION (MIRRORING)
+# ----------------------------------------------------------
+Origin: http://evil.com
+Origin: https://evil.com
+Origin: http://evil.com:8080
+Origin: https://evil.com:8443
+Origin: http://evil.co
+Origin: http://evile.com
+Origin: http://evil.com.evil.com
+Origin: https://evil.com.evil.com
+Origin: http://evil.com:9999
+Origin: https://evil.com:9999
+Origin: http://evil.com.evil.com:8080
+Origin: https://evil.com.evil.com:8443
+
+# ----------------------------------------------------------
+# SUBDOMAIN BYPASS
+# ----------------------------------------------------------
+Origin: http://sub.target.com
+Origin: http://sub.target.com:8080
+Origin: http://deep.sub.target.com
+Origin: http://target.com.evil.com
+Origin: http://evil.target.com
+Origin: http://evil-target.com
+Origin: http://target.com:evil.com
+Origin: http://target.com%40evil.com
+Origin: http://target.com@evil.com
+Origin: http://target.com.attacker.com
+Origin: http://target.com%2eevil.com
+Origin: http://target.com%2eevil%2ecom
+Origin: http://target.com%2eevil.com:8080
+Origin: http://target.com%2fevil.com
+Origin: http://target.com%5cevil.com
+
+# ----------------------------------------------------------
+# NULL ORIGIN
+# ----------------------------------------------------------
+Origin: null
+Origin: Null
+Origin: NULL
+Origin: data://
+Origin: file://
+Origin: file:///etc/passwd
+Origin: about:blank
+Origin: javascript:void(0)
+
+# ----------------------------------------------------------
+# WILDCARD ORIGIN TESTS
+# ----------------------------------------------------------
+Origin: *
+Origin: http://*
+Origin: https://*
+Origin: http://**
+Origin: https://**
+Origin: *://evil.com
+Origin: http://*.*.com
+
+# ----------------------------------------------------------
+# SPECIAL CHARACTER INJECTION
+# ----------------------------------------------------------
+Origin: http://evil.com%0a
+Origin: http://evil.com%0d
+Origin: http://evil.com%0d%0a
+Origin: http://evil.com%00
+Origin: http://evil.com\target.com
+Origin: http://evil.com\target.com
+Origin: http://evil.com#target.com
+Origin: http://evil.com%24target.com
+Origin: http://evil.com(%22)
+Origin: http://evil.com%2ftarget.com
+Origin: http://evil.com%5ctarget.com
+Origin: http://evil.com__target.com
+Origin: http://evil.com..target.com
+Origin: http://evil.com%2e%2ftarget.com
+
+# ----------------------------------------------------------
+# ATTACKER-CONTROLLED SUBDOMAIN
+# ----------------------------------------------------------
+Origin: http://target.com.attacker.com
+Origin: http://target.com.attacker-controlled.com
+Origin: http://target.com.subdomain.attacker.com
+Origin: http://evil.target.com.malicious.com
+
+# ----------------------------------------------------------
+# TRUSTED ORIGIN BYPASS (REGEX)
+# ----------------------------------------------------------
+Origin: http://target.com.malicious.com
+Origin: http://malicioustarget.com
+Origin: http://target.commalicious.com
+Origin: http://target.com:malicious.com
+Origin: http://malicious.com/target.com
+Origin: http://malicious.com%2ftarget.com
+Origin: http://target.com%2fmalicious.com
+Origin: https://target.com%2fmalicious.com
+Origin: http://target.com.malicious.com:80
+Origin: http://target.com.malicious.com:443
+
+# ----------------------------------------------------------
+# MULTIPLE ORIGIN HEADERS (HTTP SMUGGLING)
+# ----------------------------------------------------------
+Origin: http://evil.com
+Origin: http://target.com
+Origin: http://nonexistent.com
+Origin: https://nonexistent.com
+Origin: http://target.com, http://evil.com
+Origin: http://evil.com http://target.com
+
+# ----------------------------------------------------------
+# PREFLIGHT COOKIE INCLUSION
+# ----------------------------------------------------------
+# Check if withCredentials is set when Origin is reflected
+# Access-Control-Allow-Credentials: true
+# Access-Control-Allow-Origin: http://evil.com (reflected)
+
+# ----------------------------------------------------------
+# CORS + CSRF COMBINATION
+# ----------------------------------------------------------
+# CORS trust + CSRF token not required = full account takeover
+# Test: Send XHR with Origin: http://evil.com after logging in
+
+# ----------------------------------------------------------
+# CREDENTIALED CORS WITH WILDCARD
+# ----------------------------------------------------------
+# Invalid spec but some implementations still allow
+# Access-Control-Allow-Origin: *
+# Access-Control-Allow-Credentials: true
+# This should be rejected per spec but worth testing
+
+# ----------------------------------------------------------
+# CORS - INTERNAL NETWORK (RFC1918)
+# ----------------------------------------------------------
+Origin: http://127.0.0.1
+Origin: http://localhost
+Origin: http://10.0.0.1
+Origin: http://192.168.1.1
+Origin: http://172.16.0.1
+Origin: http://[::1]
+Origin: http://0.0.0.0
+
+# ----------------------------------------------------------
+# CORS - CLOUD METADATA
+# ----------------------------------------------------------
+Origin: http://169.254.169.254
+Origin: http://metadata.google.internal
+Origin: http://metadata.tencentyun.com
+Origin: http://100.100.100.200
+
+# ----------------------------------------------------------
+# CORS + VARY HEADER BYPASS
+# ----------------------------------------------------------
+# If Vary: Origin is missing, cached responses can be poisoned
+# Test: Send cached CORS request from evil.com
+# Then check if subsequent victims get the cached CORS response
+
+# ----------------------------------------------------------
+# CORS - HEADER INJECTION / RESPONSE SPLITTING
+# ----------------------------------------------------------
+Origin: http://evil.com%0d%0aAccess-Control-Allow-Origin: *
+Origin: http://evil.com%0d%0aAccess-Control-Allow-Credentials: true
+Origin: http://evil.com%0d%0aSet-Cookie: session=injected
+Origin: http://evil.com%0aAccess-Control-Allow-Origin: null
+Origin: http://evil.com%0d%0a%0d%0a<html>injected</html>

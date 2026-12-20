@@ -1,4 +1,4 @@
-# SwiftProxy XSS Payloads
+# CloudixsAI Proxy XSS Payloads
 # Covers: Reflected, Stored, DOM-based, Blind XSS, Polyglots, WAF bypasses
 
 # ── Basic/Classic XSS ──

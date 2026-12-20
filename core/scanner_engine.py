@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Advanced Scanner Engine
+CloudixsAI Proxy Suite - Advanced Scanner Engine
 Passive vulnerability scanner with deep response analysis.
 Detects: Missing security headers, info disclosures, misconfigurations, CORS, JWT, cookies, cache, tech stack
 """

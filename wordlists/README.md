@@ -1,4 +1,4 @@
-# SwiftProxy Wordlists
+# CloudixsAI Proxy Wordlists
 
 Professional wordlists for web application security testing.
 Organized by attack type for use with Intruder, Scanner, and Repeater.

@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Repeater Engine
+CloudixsAI Proxy Suite - Repeater Engine
 Parses raw HTTP requests, sends them, and returns formatted responses.
 """
 

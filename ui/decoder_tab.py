@@ -1,5 +1,5 @@
 """
-SwiftProxy - Decoder Tab UI
+CloudixsAI Proxy - Decoder Tab UI
 Multi-format encoding/decoding utility.
 """
 

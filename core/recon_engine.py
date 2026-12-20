@@ -1,5 +1,5 @@
 """
-SwiftProxy - Recon Engine
+CloudixsAI Proxy - Recon Engine
 Handles domain information gathering, IP resolution, whois, and subdomains.
 """
 

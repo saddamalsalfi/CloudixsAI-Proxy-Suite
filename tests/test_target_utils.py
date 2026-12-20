@@ -33,7 +33,7 @@ def test_summary_request_and_response_html():
         "status_code": 201,
         "mime_type": "application/json",
         "content_length": 12,
-        "request_headers": "User-Agent: SwiftProxy",
+        "request_headers": "User-Agent: CloudixsAI-Proxy",
         "request_body": "x=1",
         "response_headers": "Content-Type: application/json",
         "response_body": '{"ok":true}',

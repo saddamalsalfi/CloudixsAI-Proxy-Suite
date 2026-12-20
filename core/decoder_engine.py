@@ -1,5 +1,5 @@
 """
-SwiftProxy Security Suite - Decoder Engine
+CloudixsAI Proxy Suite - Decoder Engine
 Encode/Decode utilities for various formats.
 """
 

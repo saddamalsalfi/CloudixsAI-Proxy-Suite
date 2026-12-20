@@ -1,4 +1,4 @@
-"""AI settings dialogs for SwiftProxy."""
+"""AI settings dialogs for CloudixsAI Proxy."""
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QBrush
