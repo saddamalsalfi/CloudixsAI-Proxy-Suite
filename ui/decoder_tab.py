@@ -4,9 +4,16 @@ Multi-format encoding/decoding utility.
 """
 
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QTextEdit, QLabel,
-    QPushButton, QComboBox, QGroupBox
+    QComboBox,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
+
 from core.decoder_engine import DecoderEngine
 from core.i18n import _
 
@@ -77,7 +84,9 @@ class DecoderTab(QWidget):
         hash_group = QGroupBox(_("Quick Hash Reference"))
         hash_layout = QVBoxLayout(hash_group)
         hash_info = QLabel(
-            _("Tip: Use the dropdown to select encoding type.\nAvailable: URL, Base64, HTML, Hex, MD5, SHA1, SHA256, SHA512,\nASCII Hex, Binary, ROT13, JSON Beautify/Minify, Unicode Escape, and more.")
+            _(
+                "Tip: Use the dropdown to select encoding type.\nAvailable: URL, Base64, HTML, Hex, MD5, SHA1, SHA256, SHA512,\nASCII Hex, Binary, ROT13, JSON Beautify/Minify, Unicode Escape, and more."
+            )
         )
         hash_layout.addWidget(hash_info)
         layout.addWidget(hash_group)

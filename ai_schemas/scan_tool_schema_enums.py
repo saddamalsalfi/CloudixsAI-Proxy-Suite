@@ -8,6 +8,7 @@ from enum import Enum
 
 class SeverityLevel(str, Enum):
     """Security vulnerability severity levels."""
+
     INFO = "Info"
     LOW = "Low"
     MEDIUM = "Medium"
@@ -33,6 +34,7 @@ class SeverityLevel(str, Enum):
 
 class ConfidenceLevel(str, Enum):
     """Confidence ratings for vulnerability findings."""
+
     CERTAIN = "Certain"
     FIRM = "Firm"
     TENTATIVE = "Tentative"
@@ -44,6 +46,7 @@ class ConfidenceLevel(str, Enum):
 
 class VulnerabilityType(str, Enum):
     """Types of vulnerabilities the scanner can detect."""
+
     SQL_INJECTION = "SQL Injection"
     XSS = "Cross-Site Scripting"
     RCE = "Remote Code Execution"
@@ -65,6 +68,7 @@ class VulnerabilityType(str, Enum):
 
 class ScanSource(str, Enum):
     """Source of the scan finding."""
+
     PASSIVE = "Passive"
     ACTIVE = "Active"
     MANUAL = "Manual"
@@ -73,6 +77,7 @@ class ScanSource(str, Enum):
 
 class ScanStatus(str, Enum):
     """Status of a scan operation."""
+
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -82,12 +87,14 @@ class ScanStatus(str, Enum):
 
 class ProxyInterceptType(str, Enum):
     """Types of proxy interception."""
+
     REQUEST = "request"
     RESPONSE = "response"
 
 
 class InjectionPoint(str, Enum):
     """HTTP injection point locations."""
+
     QUERY = "Query"
     BODY = "Body"
     HEADER = "Header"
@@ -97,12 +104,14 @@ class InjectionPoint(str, Enum):
 
 class SSLVerificationMode(str, Enum):
     """SSL verification modes."""
+
     FULL = "full"
     DISABLED = "disabled"
 
 
 class WhitelistRuleType(str, Enum):
     """Types of proxy whitelist rules."""
+
     DOMAIN = "Domain"
     SUBDOMAIN = "Subdomain"
     PATH = "Path"
@@ -111,6 +120,7 @@ class WhitelistRuleType(str, Enum):
 
 class SessionRuleTarget(str, Enum):
     """Target locations for session rule injection."""
+
     HEADER = "Header"
     BODY = "Body"
     QUERY = "Query"
@@ -118,6 +128,7 @@ class SessionRuleTarget(str, Enum):
 
 class ReportFormat(str, Enum):
     """Output report formats."""
+
     JSON = "json"
     SARIF = "sarif"
     HTML = "html"

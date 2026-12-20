@@ -10,19 +10,28 @@ import json
 import threading
 from datetime import datetime
 from contextlib import contextmanager
-from core.ai_env import get_ai_provider_configs, merge_legacy_ai_records, normalize_model_id, update_ai_provider_config
+from core.ai_env import (
+    get_ai_provider_configs,
+    merge_legacy_ai_records,
+    normalize_model_id,
+    update_ai_provider_config,
+)
 from core.prompt_presets import BUILTIN_PROMPT_PRESETS
 
 
 class DatabaseManager:
     """Manages all database operations for the security suite.
-    
+
     Thread-safe: uses a reentrant lock for all write operations.
     """
 
     def __init__(self, db_path=None):
         if db_path is None:
-            db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "cloudixsai_proxy.db")
+            db_path = os.path.join(
+                os.path.dirname(os.path.dirname(__file__)),
+                "data",
+                "cloudixsai_proxy.db",
+            )
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
         self.db_path = db_path
         self._lock = threading.RLock()  # Reentrant lock for thread safety
@@ -221,22 +230,25 @@ class DatabaseManager:
             ("together_ai/meta-llama/Llama-3-70b-chat-hf", "LLaMA3 70B (Together)"),
             ("deepseek/deepseek-chat", "DeepSeek Chat"),
             ("zai_glm/glm-4.5", "GLM-4.5 (ZAI GLM)"),
-            ("ollama/llama3", "LLaMA3 (Ollama Local)")
+            ("ollama/llama3", "LLaMA3 (Ollama Local)"),
         ]
-        
+
         for m in default_models:
             cursor.execute("SELECT id FROM ai_models WHERE model_id=?", (m[0],))
             if not cursor.fetchone():
                 cursor.execute(
                     "INSERT INTO ai_models (model_id, display_name, is_enabled, is_working) VALUES (?, ?, 1, 0)",
-                    m
+                    m,
                 )
-                
+
         self.conn.commit()
 
     def _table_exists(self, table_name):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table_name,))
+        cursor.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+            (table_name,),
+        )
         return cursor.fetchone() is not None
 
     def _seed_default_prompt_presets(self):
@@ -302,7 +314,9 @@ class DatabaseManager:
 
     def _normalize_ai_model_ids(self):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT id, model_id, display_name, is_enabled, is_working FROM ai_models")
+        cursor.execute(
+            "SELECT id, model_id, display_name, is_enabled, is_working FROM ai_models"
+        )
         rows = cursor.fetchall()
 
         for row in rows:
@@ -311,7 +325,9 @@ class DatabaseManager:
             if normalized_model_id == raw_model_id:
                 continue
 
-            cursor.execute("SELECT id FROM ai_models WHERE model_id=?", (normalized_model_id,))
+            cursor.execute(
+                "SELECT id FROM ai_models WHERE model_id=?", (normalized_model_id,)
+            )
             existing = cursor.fetchone()
             if existing:
                 cursor.execute("DELETE FROM ai_models WHERE id=?", (row["id"],))
@@ -333,7 +349,9 @@ class DatabaseManager:
             legacy_records.extend([dict(row) for row in cursor.fetchall()])
 
         if self._table_exists("ai_providers"):
-            cursor.execute("SELECT name AS provider_name, api_key, base_url FROM ai_providers")
+            cursor.execute(
+                "SELECT name AS provider_name, api_key, base_url FROM ai_providers"
+            )
             legacy_records.extend([dict(row) for row in cursor.fetchall()])
 
         merge_legacy_ai_records(legacy_records)
@@ -344,24 +362,51 @@ class DatabaseManager:
 
     # ─────────────────────────── Proxy History ───────────────────────────
 
-    def add_proxy_entry(self, method, scheme, host, port, path, query_string="",
-                        request_headers="", request_body="", status_code=0,
-                        response_headers="", response_body="", content_length=0,
-                        mime_type="", is_intercepted=0):
+    def add_proxy_entry(
+        self,
+        method,
+        scheme,
+        host,
+        port,
+        path,
+        query_string="",
+        request_headers="",
+        request_body="",
+        status_code=0,
+        response_headers="",
+        response_body="",
+        content_length=0,
+        mime_type="",
+        is_intercepted=0,
+    ):
         """Add a new entry to proxy history."""
         cursor = self.conn.cursor()
-        cursor.execute("""
+        cursor.execute(
+            """
             INSERT INTO proxy_history 
             (timestamp, method, scheme, host, port, path, query_string,
              request_headers, request_body, status_code, response_headers,
              response_body, content_length, mime_type, is_intercepted)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            datetime.now().isoformat(),
-            method, scheme, host, port, path, query_string,
-            request_headers, request_body, status_code, response_headers,
-            response_body, content_length, mime_type, is_intercepted
-        ))
+        """,
+            (
+                datetime.now().isoformat(),
+                method,
+                scheme,
+                host,
+                port,
+                path,
+                query_string,
+                request_headers,
+                request_body,
+                status_code,
+                response_headers,
+                response_body,
+                content_length,
+                mime_type,
+                is_intercepted,
+            ),
+        )
         self.conn.commit()
         return cursor.lastrowid
 
@@ -385,20 +430,38 @@ class DatabaseManager:
 
     # ─────────────────────────── Scan Results ───────────────────────────
 
-    def add_scan_result(self, target_url, vuln_type, severity, confidence="Tentative",
-                        description="", evidence="", remediation="", request_id=None):
+    def add_scan_result(
+        self,
+        target_url,
+        vuln_type,
+        severity,
+        confidence="Tentative",
+        description="",
+        evidence="",
+        remediation="",
+        request_id=None,
+    ):
         """Add a new scan finding."""
         cursor = self.conn.cursor()
-        cursor.execute("""
+        cursor.execute(
+            """
             INSERT INTO scan_results
             (timestamp, target_url, vulnerability_type, severity, confidence,
              description, evidence, remediation, request_id)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            datetime.now().isoformat(),
-            target_url, vuln_type, severity, confidence,
-            description, evidence, remediation, request_id
-        ))
+        """,
+            (
+                datetime.now().isoformat(),
+                target_url,
+                vuln_type,
+                severity,
+                confidence,
+                description,
+                evidence,
+                remediation,
+                request_id,
+            ),
+        )
         self.conn.commit()
         return cursor.lastrowid
 
@@ -416,13 +479,18 @@ class DatabaseManager:
 
     # ─────────────────────────── Target Scope ───────────────────────────
 
-    def add_scope_entry(self, host, protocol="Any", port="", file_path="", is_included=1):
+    def add_scope_entry(
+        self, host, protocol="Any", port="", file_path="", is_included=1
+    ):
         """Add a target to scope."""
         cursor = self.conn.cursor()
-        cursor.execute("""
+        cursor.execute(
+            """
             INSERT INTO target_scope (protocol, host, port, file_path, is_included)
             VALUES (?, ?, ?, ?, ?)
-        """, (protocol, host, port, file_path, is_included))
+        """,
+            (protocol, host, port, file_path, is_included),
+        )
         self.conn.commit()
         return cursor.lastrowid
 
@@ -440,18 +508,33 @@ class DatabaseManager:
 
     # ─────────────────────────── Intruder Results ───────────────────────────
 
-    def add_intruder_result(self, session_name, payload, status_code=0,
-                            response_length=0, response_time_ms=0, error=""):
+    def add_intruder_result(
+        self,
+        session_name,
+        payload,
+        status_code=0,
+        response_length=0,
+        response_time_ms=0,
+        error="",
+    ):
         """Add an intruder result."""
         cursor = self.conn.cursor()
-        cursor.execute("""
+        cursor.execute(
+            """
             INSERT INTO intruder_results
             (session_name, timestamp, payload, status_code, response_length, response_time_ms, error)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (
-            session_name, datetime.now().isoformat(),
-            payload, status_code, response_length, response_time_ms, error
-        ))
+        """,
+            (
+                session_name,
+                datetime.now().isoformat(),
+                payload,
+                status_code,
+                response_length,
+                response_time_ms,
+                error,
+            ),
+        )
         self.conn.commit()
         return cursor.lastrowid
 
@@ -460,7 +543,7 @@ class DatabaseManager:
         cursor = self.conn.cursor()
         cursor.execute(
             "SELECT * FROM intruder_results WHERE session_name = ? ORDER BY id DESC",
-            (session_name,)
+            (session_name,),
         )
         return cursor.fetchall()
 
@@ -469,16 +552,22 @@ class DatabaseManager:
     def get_proxy_whitelist(self):
         cursor = self.conn.cursor()
         cursor.execute("SELECT rule_type, rule_val FROM proxy_whitelist")
-        return [(row['rule_type'], row['rule_val']) for row in cursor.fetchall()]
+        return [(row["rule_type"], row["rule_val"]) for row in cursor.fetchall()]
 
     def add_proxy_whitelist_rule(self, rule_type, rule_val):
         cursor = self.conn.cursor()
-        cursor.execute("INSERT OR IGNORE INTO proxy_whitelist (rule_type, rule_val) VALUES (?, ?)", (rule_type, rule_val))
+        cursor.execute(
+            "INSERT OR IGNORE INTO proxy_whitelist (rule_type, rule_val) VALUES (?, ?)",
+            (rule_type, rule_val),
+        )
         self.conn.commit()
 
     def remove_proxy_whitelist_rule(self, rule_type, rule_val):
         cursor = self.conn.cursor()
-        cursor.execute("DELETE FROM proxy_whitelist WHERE rule_type = ? AND rule_val = ?", (rule_type, rule_val))
+        cursor.execute(
+            "DELETE FROM proxy_whitelist WHERE rule_type = ? AND rule_val = ?",
+            (rule_type, rule_val),
+        )
         self.conn.commit()
 
     def clear_proxy_whitelist(self):
@@ -489,25 +578,41 @@ class DatabaseManager:
     # --- Session Rules Operations ---
     def get_session_rules(self):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT id, name, enabled, extract_regex, inject_target, target_name FROM session_rules ORDER BY id ASC")
+        cursor.execute(
+            "SELECT id, name, enabled, extract_regex, inject_target, target_name FROM session_rules ORDER BY id ASC"
+        )
         return [dict(r) for r in cursor.fetchall()]
 
-    def add_session_rule(self, name, enabled, extract_regex, inject_target, target_name):
+    def add_session_rule(
+        self, name, enabled, extract_regex, inject_target, target_name
+    ):
         cursor = self.conn.cursor()
         cursor.execute(
             "INSERT INTO session_rules (name, enabled, extract_regex, inject_target, target_name) VALUES (?, ?, ?, ?, ?)",
-            (name, 1 if enabled else 0, extract_regex, inject_target, target_name)
+            (name, 1 if enabled else 0, extract_regex, inject_target, target_name),
         )
         self.conn.commit()
         return cursor.lastrowid
 
-    def update_session_rule(self, rule_id, name, enabled, extract_regex, inject_target, target_name):
+    def update_session_rule(
+        self, rule_id, name, enabled, extract_regex, inject_target, target_name
+    ):
         cursor = self.conn.cursor()
-        cursor.execute("""
+        cursor.execute(
+            """
             UPDATE session_rules 
             SET name=?, enabled=?, extract_regex=?, inject_target=?, target_name=? 
             WHERE id=?
-        """, (name, 1 if enabled else 0, extract_regex, inject_target, target_name, rule_id))
+        """,
+            (
+                name,
+                1 if enabled else 0,
+                extract_regex,
+                inject_target,
+                target_name,
+                rule_id,
+            ),
+        )
         self.conn.commit()
 
     # ─────────────────────────── AI Integration ───────────────────────────
@@ -520,32 +625,55 @@ class DatabaseManager:
 
     def get_ai_models(self):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT id, model_id, display_name, is_enabled, is_working FROM ai_models ORDER BY model_id")
-        return [{"id": r[0], "model_id": r[1], "display_name": r[2], "is_enabled": bool(r[3]), "is_working": bool(r[4])} for r in cursor.fetchall()]
-        
+        cursor.execute(
+            "SELECT id, model_id, display_name, is_enabled, is_working FROM ai_models ORDER BY model_id"
+        )
+        return [
+            {
+                "id": r[0],
+                "model_id": r[1],
+                "display_name": r[2],
+                "is_enabled": bool(r[3]),
+                "is_working": bool(r[4]),
+            }
+            for r in cursor.fetchall()
+        ]
+
     def add_ai_model(self, model_id, display_name):
         model_id = normalize_model_id(model_id)
         cursor = self.conn.cursor()
-        cursor.execute("INSERT INTO ai_models (model_id, display_name, is_enabled, is_working) VALUES (?, ?, 1, 0)", (model_id, display_name))
+        cursor.execute(
+            "INSERT INTO ai_models (model_id, display_name, is_enabled, is_working) VALUES (?, ?, 1, 0)",
+            (model_id, display_name),
+        )
         self.conn.commit()
         return cursor.lastrowid
-        
+
     def add_ai_models_bulk(self, models_to_add):
         """Adds a list of (model_id, display_name) tuples if they don't exist, disabled by default."""
         cursor = self.conn.cursor()
-        normalized_models = [(normalize_model_id(model_id), display_name) for model_id, display_name in models_to_add]
+        normalized_models = [
+            (normalize_model_id(model_id), display_name)
+            for model_id, display_name in models_to_add
+        ]
         cursor.executemany(
             "INSERT OR IGNORE INTO ai_models (model_id, display_name, is_enabled, is_working) VALUES (?, ?, 0, 0)",
-            normalized_models
+            normalized_models,
         )
         self.conn.commit()
-        
+
     def update_ai_model_status(self, model_id_pk, is_enabled=None, is_working=None):
         cursor = self.conn.cursor()
         if is_enabled is not None:
-            cursor.execute("UPDATE ai_models SET is_enabled=? WHERE id=?", (1 if is_enabled else 0, model_id_pk))
+            cursor.execute(
+                "UPDATE ai_models SET is_enabled=? WHERE id=?",
+                (1 if is_enabled else 0, model_id_pk),
+            )
         if is_working is not None:
-            cursor.execute("UPDATE ai_models SET is_working=? WHERE id=?", (1 if is_working else 0, model_id_pk))
+            cursor.execute(
+                "UPDATE ai_models SET is_working=? WHERE id=?",
+                (1 if is_working else 0, model_id_pk),
+            )
         self.conn.commit()
 
     def delete_ai_model(self, model_id_pk):
@@ -555,8 +683,13 @@ class DatabaseManager:
 
     def get_ai_sessions(self):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT id, title, created_at, updated_at FROM ai_sessions ORDER BY updated_at DESC")
-        return [{"id": r[0], "title": r[1], "created_at": r[2], "updated_at": r[3]} for r in cursor.fetchall()]
+        cursor.execute(
+            "SELECT id, title, created_at, updated_at FROM ai_sessions ORDER BY updated_at DESC"
+        )
+        return [
+            {"id": r[0], "title": r[1], "created_at": r[2], "updated_at": r[3]}
+            for r in cursor.fetchall()
+        ]
 
     def create_ai_session(self, title):
         cursor = self.conn.cursor()
@@ -572,13 +705,25 @@ class DatabaseManager:
 
     def get_ai_messages(self, session_id):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT id, role, content, timestamp FROM ai_messages WHERE session_id=? ORDER BY id ASC", (session_id,))
-        return [{"id": r[0], "role": r[1], "content": r[2], "timestamp": r[3]} for r in cursor.fetchall()]
+        cursor.execute(
+            "SELECT id, role, content, timestamp FROM ai_messages WHERE session_id=? ORDER BY id ASC",
+            (session_id,),
+        )
+        return [
+            {"id": r[0], "role": r[1], "content": r[2], "timestamp": r[3]}
+            for r in cursor.fetchall()
+        ]
 
     def add_ai_message(self, session_id, role, content):
         cursor = self.conn.cursor()
-        cursor.execute("INSERT INTO ai_messages (session_id, role, content) VALUES (?, ?, ?)", (session_id, role, content))
-        cursor.execute("UPDATE ai_sessions SET updated_at=CURRENT_TIMESTAMP WHERE id=?", (session_id,))
+        cursor.execute(
+            "INSERT INTO ai_messages (session_id, role, content) VALUES (?, ?, ?)",
+            (session_id, role, content),
+        )
+        cursor.execute(
+            "UPDATE ai_sessions SET updated_at=CURRENT_TIMESTAMP WHERE id=?",
+            (session_id,),
+        )
         self.conn.commit()
 
     def delete_session_rule(self, rule_id):
@@ -588,7 +733,9 @@ class DatabaseManager:
 
     # ─────────────────────────── Prompt Presets Library ───────────────────────────
 
-    def get_prompt_presets(self, module_name=None, preset_kind=None, language_code=None, enabled_only=True):
+    def get_prompt_presets(
+        self, module_name=None, preset_kind=None, language_code=None, enabled_only=True
+    ):
         cursor = self.conn.cursor()
         query = "SELECT * FROM prompt_presets WHERE 1=1"
         params = []
@@ -604,11 +751,16 @@ class DatabaseManager:
 
         query += " ORDER BY module_name ASC, preset_kind ASC, sort_order ASC, id ASC"
         cursor.execute(query, params)
-        return [self._serialize_prompt_preset(row, language_code) for row in cursor.fetchall()]
+        return [
+            self._serialize_prompt_preset(row, language_code)
+            for row in cursor.fetchall()
+        ]
 
     def get_prompt_preset_by_key(self, preset_key, language_code=None):
         cursor = self.conn.cursor()
-        cursor.execute("SELECT * FROM prompt_presets WHERE preset_key = ?", (preset_key,))
+        cursor.execute(
+            "SELECT * FROM prompt_presets WHERE preset_key = ?", (preset_key,)
+        )
         row = cursor.fetchone()
         return self._serialize_prompt_preset(row, language_code) if row else None
 
@@ -708,11 +860,14 @@ class DatabaseManager:
         cursor = self.conn.cursor()
         cursor.execute("SELECT value FROM user_settings WHERE key = ?", (key,))
         row = cursor.fetchone()
-        return row['value'] if row else default
+        return row["value"] if row else default
 
     def set_setting(self, key, value):
         cursor = self.conn.cursor()
-        cursor.execute("INSERT OR REPLACE INTO user_settings (key, value) VALUES (?, ?)", (key, str(value)))
+        cursor.execute(
+            "INSERT OR REPLACE INTO user_settings (key, value) VALUES (?, ?)",
+            (key, str(value)),
+        )
         self.conn.commit()
 
     def close(self):

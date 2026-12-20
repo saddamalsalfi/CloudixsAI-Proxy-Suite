@@ -4,18 +4,22 @@ import base64
 import html
 import json
 import urllib.parse
-from typing import Callable
+from collections.abc import Callable
 
 from core.i18n import _
 from core.logging_utils import get_logger
 from ui.proxy_utils import build_absolute_url, build_raw_request, build_response_text
 
-
 logger = get_logger("ai_tool_executor")
 
 
 class AIToolExecutor:
-    def __init__(self, db, append_message: Callable[[str, str], None], window_provider: Callable[[], object]):
+    def __init__(
+        self,
+        db,
+        append_message: Callable[[str, str], None],
+        window_provider: Callable[[], object],
+    ):
         self.db = db
         self._append_message = append_message
         self._window_provider = window_provider
@@ -26,7 +30,9 @@ class AIToolExecutor:
             func_name = tool["function"]["name"]
             args = self._parse_arguments(tool)
 
-            self._append_message("system", f"🛠️ **Agent Action:** Executing `{func_name}({args})`...")
+            self._append_message(
+                "system", f"🛠️ **Agent Action:** Executing `{func_name}({args})`..."
+            )
             result = self._execute_single(func_name, args)
 
             payload = {"tool_call_id": tool_call_id, "content": result}
@@ -47,7 +53,7 @@ class AIToolExecutor:
             return handler(args)
         except Exception as exc:
             logger.exception("Tool execution failed for %s", func_name)
-            return f"Tool execution failed: {str(exc)}"
+            return f"Tool execution failed: {exc!s}"
 
     def _main_window(self):
         return self._window_provider()
@@ -121,33 +127,51 @@ class AIToolExecutor:
     def _handle_get_proxy_history(self, args):
         limit = args.get("limit", 5)
         history = self.db.get_all_proxy_history()[:limit]
-        return json.dumps([
-            {
-                "id": entry["id"],
-                "url": build_absolute_url(dict(entry)),
-                "method": entry["method"],
-                "host": entry["host"],
-                "path": entry["path"],
-                "status_code": entry["status_code"],
-                "timestamp": entry["timestamp"],
-            }
-            for entry in history
-        ])
+        return json.dumps(
+            [
+                {
+                    "id": entry["id"],
+                    "url": build_absolute_url(dict(entry)),
+                    "method": entry["method"],
+                    "host": entry["host"],
+                    "path": entry["path"],
+                    "status_code": entry["status_code"],
+                    "timestamp": entry["timestamp"],
+                }
+                for entry in history
+            ]
+        )
 
     def _handle_get_proxy_status(self, _args):
         main_window = self._main_window()
         proxy_engine = getattr(main_window, "proxy_engine", None)
         proxy_tab = self._proxy_tab()
-        whitelist = proxy_engine.get_whitelist() if proxy_engine else self.db.get_proxy_whitelist()
+        whitelist = (
+            proxy_engine.get_whitelist()
+            if proxy_engine
+            else self.db.get_proxy_whitelist()
+        )
 
         return json.dumps(
             {
                 "proxy_running": bool(proxy_engine and proxy_engine.is_running),
                 "proxy_port": getattr(proxy_engine, "port", None),
-                "request_interception_enabled": bool(proxy_tab and proxy_tab.btn_toggle_intercept.isChecked()),
-                "response_interception_enabled": bool(proxy_tab and proxy_tab.btn_toggle_intercept_res.isChecked()),
-                "pending_request_count": len(getattr(proxy_tab, "pending_intercepts_cache", {})) if proxy_tab else 0,
-                "pending_response_count": len(getattr(proxy_tab, "pending_response_intercepts_cache", {})) if proxy_tab else 0,
+                "request_interception_enabled": bool(
+                    proxy_tab and proxy_tab.btn_toggle_intercept.isChecked()
+                ),
+                "response_interception_enabled": bool(
+                    proxy_tab and proxy_tab.btn_toggle_intercept_res.isChecked()
+                ),
+                "pending_request_count": len(
+                    getattr(proxy_tab, "pending_intercepts_cache", {})
+                )
+                if proxy_tab
+                else 0,
+                "pending_response_count": len(
+                    getattr(proxy_tab, "pending_response_intercepts_cache", {})
+                )
+                if proxy_tab
+                else 0,
                 "history_count": len(self.db.get_all_proxy_history()),
                 "whitelist_count": len(whitelist),
             }
@@ -164,7 +188,9 @@ class AIToolExecutor:
         proxy_tab = self._proxy_tab()
         if proxy_tab is None:
             return "Proxy tab is not available."
-        details = proxy_tab.get_pending_intercept_details(args.get("flow_id"), args.get("flow_type"))
+        details = proxy_tab.get_pending_intercept_details(
+            args.get("flow_id"), args.get("flow_type")
+        )
         if not details:
             return f"Pending intercept {args.get('flow_id')} was not found."
         return json.dumps(details)
@@ -186,7 +212,9 @@ class AIToolExecutor:
         proxy_tab = self._proxy_tab()
         if proxy_tab is None:
             return "Proxy tab is not available."
-        success = proxy_tab.drop_pending_intercept_by_id(args.get("flow_id"), args.get("flow_type", "request"))
+        success = proxy_tab.drop_pending_intercept_by_id(
+            args.get("flow_id"), args.get("flow_type", "request")
+        )
         if not success:
             return "Failed to drop the pending intercept."
         return f"Dropped pending {args.get('flow_type', 'request')} intercept {args.get('flow_id')}."
@@ -312,8 +340,17 @@ class AIToolExecutor:
     def _handle_list_proxy_whitelist(self, _args):
         main_window = self._main_window()
         proxy_engine = getattr(main_window, "proxy_engine", None)
-        rules = proxy_engine.get_whitelist() if proxy_engine else self.db.get_proxy_whitelist()
-        return json.dumps([{"rule_type": rule_type, "rule_value": rule_value} for rule_type, rule_value in rules])
+        rules = (
+            proxy_engine.get_whitelist()
+            if proxy_engine
+            else self.db.get_proxy_whitelist()
+        )
+        return json.dumps(
+            [
+                {"rule_type": rule_type, "rule_value": rule_value}
+                for rule_type, rule_value in rules
+            ]
+        )
 
     def _handle_add_proxy_whitelist_rule(self, args):
         main_window = self._main_window()
@@ -351,10 +388,16 @@ class AIToolExecutor:
 
     def _handle_get_vulnerabilities(self, _args):
         vulns = self.db.get_all_scan_results()
-        return json.dumps([
-            {"type": vuln["vuln_type"], "url": vuln["target_url"], "severity": vuln["severity"]}
-            for vuln in vulns
-        ])
+        return json.dumps(
+            [
+                {
+                    "type": vuln["vuln_type"],
+                    "url": vuln["target_url"],
+                    "severity": vuln["severity"],
+                }
+                for vuln in vulns
+            ]
+        )
 
     def _handle_start_active_scan(self, args):
         raw_req = args.get("raw_request", "")
@@ -391,7 +434,9 @@ class AIToolExecutor:
     def _handle_add_target_to_scope(self, args):
         domain = args.get("domain", "")
         main_window = self._main_window()
-        if hasattr(main_window, "target_tab") and hasattr(main_window.target_tab, "add_scope_host"):
+        if hasattr(main_window, "target_tab") and hasattr(
+            main_window.target_tab, "add_scope_host"
+        ):
             main_window.target_tab.add_scope_host(domain)
             return f"Added {domain} to target scope."
         return "Could not access target scope."
@@ -399,7 +444,9 @@ class AIToolExecutor:
     def _handle_open_browser(self, args):
         url = args.get("url", "")
         main_window = self._main_window()
-        if hasattr(main_window, "browser_window") and hasattr(main_window, "_open_browser_window"):
+        if hasattr(main_window, "browser_window") and hasattr(
+            main_window, "_open_browser_window"
+        ):
             main_window._open_browser_window()
             if url:
                 main_window.browser_window.navigate_to(url)

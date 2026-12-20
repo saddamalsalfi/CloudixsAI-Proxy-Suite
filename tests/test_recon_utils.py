@@ -2,10 +2,12 @@ from core.recon_utils import detect_tech_stack, extract_api_paths, format_dns_re
 
 
 def test_format_dns_records_orders_and_formats_sections():
-    text = format_dns_records({
-        "A": ["1.1.1.1"],
-        "MX": ["mail.example.com"],
-    })
+    text = format_dns_records(
+        {
+            "A": ["1.1.1.1"],
+            "MX": ["mail.example.com"],
+        }
+    )
     assert "[A]" in text
     assert "1.1.1.1" in text
     assert "[MX]" in text

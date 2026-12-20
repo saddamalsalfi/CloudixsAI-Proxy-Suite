@@ -14,14 +14,16 @@ def test_truncate_title_limits_length():
 def test_format_cookies_text_formats_flags_and_empty_state():
     assert "No cookies captured yet." in format_cookies_text([])
 
-    cookies = [{
-        "name": "session",
-        "value": "abc123",
-        "domain": "example.com",
-        "path": "/",
-        "secure": True,
-        "httponly": True,
-    }]
+    cookies = [
+        {
+            "name": "session",
+            "value": "abc123",
+            "domain": "example.com",
+            "path": "/",
+            "secure": True,
+            "httponly": True,
+        }
+    ]
     text = format_cookies_text(cookies)
     assert "session" in text
     assert "example.com" in text

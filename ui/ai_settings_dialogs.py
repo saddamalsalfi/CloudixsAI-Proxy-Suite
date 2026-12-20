@@ -1,11 +1,12 @@
 """AI settings dialogs for CloudixsAI Proxy."""
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QBrush
+from PyQt6.QtGui import QBrush, QColor
 from PyQt6.QtWidgets import (
     QDialog,
     QFormLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -16,10 +17,14 @@ from PyQt6.QtWidgets import (
     QTabWidget,
     QVBoxLayout,
     QWidget,
-    QHeaderView,
 )
 
-from core.ai_env import apply_ai_env_to_os, format_ai_provider_error, get_model_provider_overrides, normalize_model_id
+from core.ai_env import (
+    apply_ai_env_to_os,
+    format_ai_provider_error,
+    get_model_provider_overrides,
+    normalize_model_id,
+)
 from core.i18n import _
 
 
@@ -49,7 +54,9 @@ class AIKeyDialog(QDialog):
         """)
         layout = QFormLayout(self)
 
-        self.provider_lbl = QLabel(self.key_data["provider_name"] if self.key_data else "")
+        self.provider_lbl = QLabel(
+            self.key_data["provider_name"] if self.key_data else ""
+        )
         self.api_key_input = QLineEdit()
         self.api_key_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.api_key_id_input = QLineEdit()
@@ -218,11 +225,21 @@ class AISettingsDialog(QDialog):
         models_layout.addWidget(self.m_search_input)
 
         self.models_table = QTableWidget(0, 3)
-        self.models_table.setHorizontalHeaderLabels([_("Active"), _("Status"), _("Model")])
-        self.models_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        self.models_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        self.models_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.models_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.models_table.setHorizontalHeaderLabels(
+            [_("Active"), _("Status"), _("Model")]
+        )
+        self.models_table.horizontalHeader().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.models_table.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self.models_table.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.ResizeMode.Stretch
+        )
+        self.models_table.setSelectionBehavior(
+            QTableWidget.SelectionBehavior.SelectRows
+        )
         self.models_table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.models_table.verticalHeader().setVisible(False)
         self.models_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -301,23 +318,46 @@ class AISettingsDialog(QDialog):
         dlg = AIKeyDialog(self.db, self, key_data)
         if dlg.exec():
             data = dlg.get_data()
-            self.db.update_ai_key(key_data["id"], data["api_key"], data["base_url"], data.get("api_key_id", ""))
+            self.db.update_ai_key(
+                key_data["id"],
+                data["api_key"],
+                data["base_url"],
+                data.get("api_key_id", ""),
+            )
             self.load_data()
 
     def _discover_models(self):
         try:
             import litellm
 
-            QMessageBox.information(self, _("Discovering"), _("Fetching models from litellm... This might take a second."))
+            QMessageBox.information(
+                self,
+                _("Discovering"),
+                _("Fetching models from litellm... This might take a second."),
+            )
             discovered = set(litellm.model_list)
             existing = {m["model_id"] for m in self.db.get_ai_models()}
             to_add = []
 
             bad_prefixes = (
-                "oci/", "bedrock/", "sagemaker/", "vertex_ai/", "azure/", "watsonx/",
-                "cloudflare/", "hosted_vllm/", "anyscale/", "databricks/", "huggingface/",
-                "voyage/", "nlp_cloud/", "replicate/", "together_ai/", "baseten/",
-                "deepinfra/", "ai21/",
+                "oci/",
+                "bedrock/",
+                "sagemaker/",
+                "vertex_ai/",
+                "azure/",
+                "watsonx/",
+                "cloudflare/",
+                "hosted_vllm/",
+                "anyscale/",
+                "databricks/",
+                "huggingface/",
+                "voyage/",
+                "nlp_cloud/",
+                "replicate/",
+                "together_ai/",
+                "baseten/",
+                "deepinfra/",
+                "ai21/",
             )
 
             for model_id in discovered:
@@ -332,14 +372,18 @@ class AISettingsDialog(QDialog):
                 QMessageBox.information(
                     self,
                     _("Success"),
-                    _(f"Discovered and added {len(to_add)} new models!\nThey are disabled by default."),
+                    _(
+                        f"Discovered and added {len(to_add)} new models!\nThey are disabled by default."
+                    ),
                 )
                 self.load_data()
             else:
                 QMessageBox.information(
                     self,
                     _("Success"),
-                    _("No new models found. You already have all supported litellm models in your database!"),
+                    _(
+                        "No new models found. You already have all supported litellm models in your database!"
+                    ),
                 )
         except Exception as exc:
             QMessageBox.critical(self, _("Error"), f"Failed to discover models: {exc}")
@@ -350,7 +394,9 @@ class AISettingsDialog(QDialog):
             data = dlg.get_data()
             if not data["model_id"] or not data["display_name"]:
                 return
-            self.db.add_ai_model(normalize_model_id(data["model_id"]), data["display_name"])
+            self.db.add_ai_model(
+                normalize_model_id(data["model_id"]), data["display_name"]
+            )
             self.load_data()
 
     def _toggle_model(self):
@@ -378,7 +424,9 @@ class AISettingsDialog(QDialog):
         QMessageBox.information(
             self,
             _("Testing"),
-            _(f"Testing connection to {model['display_name']}...\nPlease check the console for logs or wait for completion."),
+            _(
+                f"Testing connection to {model['display_name']}...\nPlease check the console for logs or wait for completion."
+            ),
         )
 
         from litellm import completion
@@ -399,6 +447,10 @@ class AISettingsDialog(QDialog):
             QMessageBox.information(self, _("Success"), _("Connection successful!"))
         except Exception as exc:
             self.db.update_ai_model_status(model["id"], is_working=False)
-            QMessageBox.critical(self, _("Error"), f"Connection failed:\n{format_ai_provider_error(exc, model['model_id'], keys)}")
+            QMessageBox.critical(
+                self,
+                _("Error"),
+                f"Connection failed:\n{format_ai_provider_error(exc, model['model_id'], keys)}",
+            )
 
         self.load_data()

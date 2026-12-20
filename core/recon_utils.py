@@ -2,7 +2,6 @@
 
 import re
 
-
 DNS_RECORD_TYPES = ["A", "AAAA", "NS", "MX", "TXT"]
 COMMON_PORTS = [21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 3306, 3389, 8080, 8443]
 HEADER_FINGERPRINTS = {
@@ -47,11 +46,15 @@ def detect_tech_stack(headers, cookies, html):
     if any("ASP.NET_SessionId" in cookie for cookie in cookies):
         tech_stack.append("Language: ASP.NET")
 
-    lang_match = re.search(r'<html[^>]*lang=["\']([^"\']+)["\']', html, re.I)
+    lang_match = re.search(r'<html[^>]*lang=["\']([^"\']+)["\']', html, re.IGNORECASE)
     if lang_match:
         tech_stack.append(f"Site Language: {lang_match.group(1)}")
 
-    gen_match = re.search(r'<meta\s+name=["\']generator["\']\s+content=["\']([^"\']+)["\']', html, re.I)
+    gen_match = re.search(
+        r'<meta\s+name=["\']generator["\']\s+content=["\']([^"\']+)["\']',
+        html,
+        re.IGNORECASE,
+    )
     if gen_match:
         tech_stack.append(f"CMS/Generator: {gen_match.group(1)}")
 

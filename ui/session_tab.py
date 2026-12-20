@@ -3,14 +3,29 @@ CloudixsAI Proxy - Session & Correlation Tab UI
 Allows configuring rules to auto-extract and inject dynamic tokens.
 """
 
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QTableWidget,
-    QTableWidgetItem, QHeaderView, QGroupBox, QLabel, QLineEdit,
-    QPushButton, QCheckBox, QComboBox, QGridLayout, QMessageBox, QFrame
-)
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
 from core.i18n import _
 from core.session_engine import SessionEngine
+
 
 class SessionTab(QWidget):
     def __init__(self, parent=None):
@@ -28,7 +43,11 @@ class SessionTab(QWidget):
         title.setObjectName("sectionTitle")
         layout.addWidget(title)
 
-        desc = QLabel(_("Automatically extract dynamic variables (like CSRF tokens) from responses and inject them into subsequent requests."))
+        desc = QLabel(
+            _(
+                "Automatically extract dynamic variables (like CSRF tokens) from responses and inject them into subsequent requests."
+            )
+        )
         desc.setStyleSheet("color: #8b949e; margin-bottom: 8px;")
         layout.addWidget(desc)
 
@@ -40,10 +59,18 @@ class SessionTab(QWidget):
         left_layout.setContentsMargins(0, 0, 0, 0)
 
         self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels([
-            _("Enabled"), _("Name"), _("Target Name"), _("Location"), _("Current Value")
-        ])
-        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.table.setHorizontalHeaderLabels(
+            [
+                _("Enabled"),
+                _("Name"),
+                _("Target Name"),
+                _("Location"),
+                _("Current Value"),
+            ]
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Stretch
+        )
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -95,9 +122,9 @@ class SessionTab(QWidget):
 
         grid.addWidget(QLabel(_("Regex Pattern:")), 4, 0)
         self.txt_regex = QLineEdit()
-        self.txt_regex.setPlaceholderText("e.g. name=\"csrf_token\" value=\"(.*?)\"")
+        self.txt_regex.setPlaceholderText('e.g. name="csrf_token" value="(.*?)"')
         grid.addWidget(self.txt_regex, 4, 1)
-        
+
         lbl_ext_tip = QLabel(_("Must contain exactly one capture group (.*?)"))
         lbl_ext_tip.setStyleSheet("color: #8b949e; font-size: 11px;")
         grid.addWidget(lbl_ext_tip, 5, 1)
@@ -132,7 +159,7 @@ class SessionTab(QWidget):
 
         right_layout.addWidget(editor_group)
         splitter.addWidget(right_widget)
-        
+
         splitter.setSizes([450, 400])
         layout.addWidget(splitter)
 
@@ -141,19 +168,21 @@ class SessionTab(QWidget):
         for r in self.engine.get_rules():
             row = self.table.rowCount()
             self.table.insertRow(row)
-            
+
             chk = QTableWidgetItem("✓" if r.enabled else "✗")
             chk.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             chk.setData(Qt.ItemDataRole.UserRole, r.id)
             self.table.setItem(row, 0, chk)
-            
+
             self.table.setItem(row, 1, QTableWidgetItem(r.name))
             self.table.setItem(row, 2, QTableWidgetItem(r.target_name))
             self.table.setItem(row, 3, QTableWidgetItem(r.inject_target))
-            
+
             val = r.current_value if r.current_value else "<None>"
             val_item = QTableWidgetItem(val)
-            val_item.setStyleSheet("color: #3fb950;" if r.current_value else "color: #8b949e;")
+            val_item.setStyleSheet(
+                "color: #3fb950;" if r.current_value else "color: #8b949e;"
+            )
             self.table.setItem(row, 4, val_item)
 
     def _clear_form(self):
@@ -171,11 +200,11 @@ class SessionTab(QWidget):
         if not selected:
             self.btn_delete.setEnabled(False)
             return
-            
+
         self.btn_delete.setEnabled(True)
         row = selected[0].row()
         rule_id = self.table.item(row, 0).data(Qt.ItemDataRole.UserRole)
-        
+
         for r in self.engine.get_rules():
             if r.id == rule_id:
                 self.current_rule_id = r.id
@@ -191,25 +220,31 @@ class SessionTab(QWidget):
         name = self.txt_name.text().strip()
         regex = self.txt_regex.text().strip()
         target_name = self.txt_target_name.text().strip()
-        
+
         if not name or not regex or not target_name:
-            QMessageBox.warning(self, _("Error"), _("Please fill in all required fields."))
+            QMessageBox.warning(
+                self, _("Error"), _("Please fill in all required fields.")
+            )
             return
-            
+
         if self.current_rule_id is None:
             self.engine.add_rule(
-                name=name, enabled=self.chk_enabled.isChecked(),
-                extract_regex=regex, inject_target=self.cmb_target.currentText(),
-                target_name=target_name
+                name=name,
+                enabled=self.chk_enabled.isChecked(),
+                extract_regex=regex,
+                inject_target=self.cmb_target.currentText(),
+                target_name=target_name,
             )
         else:
             self.engine.update_rule(
                 rule_id=self.current_rule_id,
-                name=name, enabled=self.chk_enabled.isChecked(),
-                extract_regex=regex, inject_target=self.cmb_target.currentText(),
-                target_name=target_name
+                name=name,
+                enabled=self.chk_enabled.isChecked(),
+                extract_regex=regex,
+                inject_target=self.cmb_target.currentText(),
+                target_name=target_name,
             )
-            
+
         self._refresh_table()
         self._clear_form()
 

@@ -11,7 +11,9 @@ from ui.target_utils import (
 
 
 def test_build_item_url_and_filter_match():
-    assert build_item_url("example.com", "/login", "https") == "https://example.com/login"
+    assert (
+        build_item_url("example.com", "/login", "https") == "https://example.com/login"
+    )
     assert child_matches_filter("example.com", "/login", "200", "login") is True
     assert child_matches_filter("example.com", "/login", "200", "500") is False
 

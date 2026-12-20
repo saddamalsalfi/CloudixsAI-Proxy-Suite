@@ -4,14 +4,27 @@ Full Chromium-based browser integrated within the security suite.
 Routes all traffic through the built-in proxy for interception.
 """
 
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QPushButton,
-    QTabWidget, QLabel, QSplitter, QTextEdit, QFrame
-)
-from PyQt6.QtCore import Qt, pyqtSignal, QTimer
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtNetwork import QNetworkProxy
+from PyQt6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSplitter,
+    QTabWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
 from core.i18n import _
-from ui.browser_components import BrowserTabWidget, QWebEngineProfile, WEBENGINE_AVAILABLE
+from ui.browser_components import (
+    WEBENGINE_AVAILABLE,
+    BrowserTabWidget,
+    QWebEngineProfile,
+)
 from ui.browser_utils import format_cookies_text, normalize_browser_url, truncate_title
 
 
@@ -32,7 +45,7 @@ class BrowserWindow(QWidget):
     def _setup_profile(self):
         if not WEBENGINE_AVAILABLE:
             return
-            
+
         # Set proxy to route through mitmproxy
         if self.proxy_engine:
             proxy = QNetworkProxy()
@@ -40,7 +53,7 @@ class BrowserWindow(QWidget):
             proxy.setHostName("127.0.0.1")
             proxy.setPort(self.proxy_engine.port)
             QNetworkProxy.setApplicationProxy(proxy)
-            
+
         self.profile = QWebEngineProfile("CloudixsAIProxy", self)
         self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.NoCache)
         self.profile.setPersistentCookiesPolicy(
@@ -53,16 +66,22 @@ class BrowserWindow(QWidget):
 
     def _on_cookie_added(self, cookie):
         """Track cookies as they're set."""
-        name = cookie.name().data().decode('utf-8', errors='replace')
-        value = cookie.value().data().decode('utf-8', errors='replace')
+        name = cookie.name().data().decode("utf-8", errors="replace")
+        value = cookie.value().data().decode("utf-8", errors="replace")
         domain = cookie.domain()
         path = cookie.path()
         secure = cookie.isSecure()
         httponly = cookie.isHttpOnly()
-        self._cookies.append({
-            'name': name, 'value': value, 'domain': domain,
-            'path': path, 'secure': secure, 'httponly': httponly
-        })
+        self._cookies.append(
+            {
+                "name": name,
+                "value": value,
+                "domain": domain,
+                "path": path,
+                "secure": secure,
+                "httponly": httponly,
+            }
+        )
         # Keep only last 200 cookies
         if len(self._cookies) > 200:
             self._cookies = self._cookies[-200:]
@@ -266,10 +285,16 @@ class BrowserWindow(QWidget):
         status_layout = QHBoxLayout(status_bar)
         status_layout.setContentsMargins(8, 2, 8, 2)
 
-        engine_status = _("Chromium Engine: Active") if WEBENGINE_AVAILABLE else _("Engine: Unavailable")
+        engine_status = (
+            _("Chromium Engine: Active")
+            if WEBENGINE_AVAILABLE
+            else _("Engine: Unavailable")
+        )
         engine_color = "#3fb950" if WEBENGINE_AVAILABLE else "#f85149"
         self.proxy_status = QLabel(f"● {engine_status}")
-        self.proxy_status.setStyleSheet(f"color: {engine_color}; font-size: 11px; font-weight: bold;")
+        self.proxy_status.setStyleSheet(
+            f"color: {engine_color}; font-size: 11px; font-weight: bold;"
+        )
         status_layout.addWidget(self.proxy_status)
         status_layout.addStretch()
         self.page_info = QLabel("")
@@ -278,7 +303,7 @@ class BrowserWindow(QWidget):
         layout.addWidget(status_bar)
 
         # Create first tab
-        self._add_browser_tab("https://httpbin.org/") 
+        self._add_browser_tab("https://httpbin.org/")
 
         # Timer for console updates
         self.console_timer = QTimer()
@@ -382,7 +407,9 @@ class BrowserWindow(QWidget):
         self.devtools_tabs.setCurrentIndex(2)
 
     def view_cookies(self):
-        self.cookies_text.setPlainText(format_cookies_text(self._cookies if WEBENGINE_AVAILABLE else []))
+        self.cookies_text.setPlainText(
+            format_cookies_text(self._cookies if WEBENGINE_AVAILABLE else [])
+        )
         self.devtools_tabs.setCurrentIndex(3)
 
     def navigate_to(self, url):

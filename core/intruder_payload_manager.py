@@ -3,15 +3,16 @@ CloudixsAI Proxy - Intruder Payload Manager
 Smart wordlist selection, multiple wordlist files, custom variables, payload generation.
 """
 
-import os
-import re
 import json
+import os
 import random
-import itertools
-from pathlib import Path
-from typing import List, Dict, Optional, Tuple
+
+from core.intruder_processors import (
+    PayloadProcessor,
+    RawProcessor,
+    get_processor_by_name,
+)
 from core.logging_utils import get_logger
-from core.intruder_processors import PayloadProcessor, RawProcessor, BUILTIN_PROCESSORS, get_processor_by_name
 
 logger = get_logger("intruder_payload_manager")
 
@@ -27,117 +28,154 @@ WORDLIST_REGISTRY = {
     "sqli": {
         "label": "SQL Injection",
         "files": ["sqli_payloads.txt", "common.txt"],
-        "keywords": ["sql", "inject", "database", "mysql", "query", "select", "union", "db"],
-        "description": "SQL injection payloads for database testing"
+        "keywords": [
+            "sql",
+            "inject",
+            "database",
+            "mysql",
+            "query",
+            "select",
+            "union",
+            "db",
+        ],
+        "description": "SQL injection payloads for database testing",
     },
     "xss": {
         "label": "Cross-Site Scripting (XSS)",
         "files": ["xss_payloads.txt", "common.txt"],
         "keywords": ["xss", "script", "cross", "html", "dom", "alert", "cookie", "xss"],
-        "description": "XSS payloads for reflected, stored, DOM-based testing"
+        "description": "XSS payloads for reflected, stored, DOM-based testing",
     },
     "lfi_rfi": {
         "label": "File Inclusion (LFI/RFI)",
         "files": ["lfi_rfi.txt", "common.txt"],
-        "keywords": ["file", "include", "path", "traversal", "lfi", "rfi", "read", "dir"],
-        "description": "Local/Remote file inclusion and path traversal payloads"
+        "keywords": [
+            "file",
+            "include",
+            "path",
+            "traversal",
+            "lfi",
+            "rfi",
+            "read",
+            "dir",
+        ],
+        "description": "Local/Remote file inclusion and path traversal payloads",
     },
     "rce": {
         "label": "Remote Code Execution",
         "files": ["rce.txt", "common.txt"],
-        "keywords": ["command", "exec", "rce", "shell", "inject", "cmd", "code", "system"],
-        "description": "Command injection and code execution payloads"
+        "keywords": [
+            "command",
+            "exec",
+            "rce",
+            "shell",
+            "inject",
+            "cmd",
+            "code",
+            "system",
+        ],
+        "description": "Command injection and code execution payloads",
     },
     "ssti": {
         "label": "Server-Side Template Injection",
         "files": ["ssti.txt", "common.txt"],
         "keywords": ["ssti", "template", "jinja", "twig", "freemarker", "velocity"],
-        "description": "Template injection payloads for various engines"
+        "description": "Template injection payloads for various engines",
     },
     "ssrf": {
         "label": "SSRF (Server-Side Request Forgery)",
         "files": ["ssrf.txt", "common.txt"],
         "keywords": ["ssrf", "internal", "localhost", "metadata", "cloud", "request"],
-        "description": "SSRF payloads targeting internal services"
+        "description": "SSRF payloads targeting internal services",
     },
     "open_redirect": {
         "label": "Open Redirect",
         "files": ["open_redirect.txt", "common.txt"],
         "keywords": ["redirect", "redirect", "open", "url", "forward", "goto"],
-        "description": "Open redirect bypass and parameter injection payloads"
+        "description": "Open redirect bypass and parameter injection payloads",
     },
     "crlf": {
         "label": "CRLF / Header Injection",
         "files": ["crlf.txt"],
         "keywords": ["crlf", "header", "inject", "response", "split", "smuggle"],
-        "description": "CRLF injection and HTTP response splitting"
+        "description": "CRLF injection and HTTP response splitting",
     },
     "jwt": {
         "label": "JWT Attacks",
         "files": ["jwt_attacks.txt"],
         "keywords": ["jwt", "token", "json", "web", "token", "auth", "jwk", "alg"],
-        "description": "JWT algorithm confusion, none attack, key confusion"
+        "description": "JWT algorithm confusion, none attack, key confusion",
     },
     "ldap": {
         "label": "LDAP Injection",
         "files": ["ldap.txt"],
         "keywords": ["ldap", "directory", "authenticate", "bind", "search", "filter"],
-        "description": "LDAP injection for authentication bypass and filter manipulation"
+        "description": "LDAP injection for authentication bypass and filter manipulation",
     },
     "nosqli": {
         "label": "NoSQL Injection",
         "files": ["nosqli.txt"],
-        "keywords": ["nosql", "mongodb", "couch", "dynamo", "json", "bson", "$gt", "$ne"],
-        "description": "NoSQL injection payloads for MongoDB and other NoSQL databases"
+        "keywords": [
+            "nosql",
+            "mongodb",
+            "couch",
+            "dynamo",
+            "json",
+            "bson",
+            "$gt",
+            "$ne",
+        ],
+        "description": "NoSQL injection payloads for MongoDB and other NoSQL databases",
     },
     "xxe": {
         "label": "XXE (XML External Entity)",
         "files": ["xxe.txt"],
         "keywords": ["xxe", "xml", "entity", "dtd", "external", "soap", "svg"],
-        "description": "XML External Entity injection for file read and SSRF"
+        "description": "XML External Entity injection for file read and SSRF",
     },
     "api": {
         "label": "API Endpoint Discovery",
         "files": ["api_endpoints.txt"],
         "keywords": ["api", "rest", "graphql", "endpoint", "route", "v1", "swagger"],
-        "description": "Common API endpoint paths for discovery fuzzing"
+        "description": "Common API endpoint paths for discovery fuzzing",
     },
     "cors": {
         "label": "CORS Misconfiguration",
         "files": ["cors.txt"],
         "keywords": ["cors", "origin", "cross", "access-control", "preflight"],
-        "description": "CORS misconfiguration testing payloads"
+        "description": "CORS misconfiguration testing payloads",
     },
     "prototype_pollution": {
         "label": "Prototype Pollution",
         "files": ["prototype_pollution.txt"],
         "keywords": ["prototype", "pollution", "__proto__", "constructor", "merge"],
-        "description": "Client-side and server-side prototype pollution payloads"
+        "description": "Client-side and server-side prototype pollution payloads",
     },
     "request_smuggling": {
         "label": "HTTP Request Smuggling",
         "files": ["request_smuggling.txt"],
         "keywords": ["smuggle", "cl.te", "te.cl", "http", "request", "transfer"],
-        "description": "HTTP request smuggling payloads (CL.TE, TE.CL, TE.TE)"
+        "description": "HTTP request smuggling payloads (CL.TE, TE.CL, TE.TE)",
     },
     "subdomains": {
         "label": "Subdomain Enumeration",
         "files": ["subdomains.txt"],
         "keywords": ["subdomain", "dns", "host", "virtual", "vhost", "server"],
-        "description": "Common subdomains for virtual host discovery"
+        "description": "Common subdomains for virtual host discovery",
     },
     "credentials": {
         "label": "Credentials (Username/Password)",
         "files": ["passwords.txt", "usernames.txt", "common.txt"],
         "keywords": ["password", "login", "auth", "credential", "brute", "login"],
-        "description": "Username and password lists for authentication testing"
-    }
+        "description": "Username and password lists for authentication testing",
+    },
 }
 
 
 # ──────────────────────────────────────────────
 # PayloadSet - Manages a single payload position
 # ──────────────────────────────────────────────
+
 
 class PayloadSet:
     """
@@ -149,9 +187,9 @@ class PayloadSet:
     def __init__(self, set_id: int = 0, name: str = "Payload Set 1"):
         self.set_id = set_id
         self.name = name
-        self.manual_payloads: List[str] = []          # Manually entered payloads
-        self.wordlist_files: List[str] = []           # Paths to wordlist files
-        self.custom_variable_names: List[str] = []    # Reference custom variables by name
+        self.manual_payloads: list[str] = []  # Manually entered payloads
+        self.wordlist_files: list[str] = []  # Paths to wordlist files
+        self.custom_variable_names: list[str] = []  # Reference custom variables by name
         self.processor: PayloadProcessor = RawProcessor()
         self.prefix: str = ""
         self.suffix: str = ""
@@ -164,30 +202,32 @@ class PayloadSet:
         if filepath in self.wordlist_files:
             self.wordlist_files.remove(filepath)
 
-    def set_manual_payloads(self, payloads: List[str]):
+    def set_manual_payloads(self, payloads: list[str]):
         self.manual_payloads = payloads
 
     def set_manual_payloads_from_text(self, text: str):
-        self.manual_payloads = [p.strip() for p in text.split('\n') if p.strip()]
+        self.manual_payloads = [p.strip() for p in text.split("\n") if p.strip()]
 
     def get_manual_payloads_text(self) -> str:
-        return '\n'.join(self.manual_payloads)
+        return "\n".join(self.manual_payloads)
 
-    def resolve_payloads(self, variable_registry: Dict[str, List[str]] = None) -> List[str]:
+    def resolve_payloads(
+        self, variable_registry: dict[str, list[str]] = None
+    ) -> list[str]:
         """
         Resolve all payloads for this set, combining wordlist files,
         manual payloads, and expanded custom variables.
         Returns the full list of payload strings (before processing).
         """
-        combined: List[str] = []
+        combined: list[str] = []
 
         # 1. Load wordlist files
         for fpath in self.wordlist_files:
             try:
-                with open(fpath, 'r', encoding='utf-8', errors='ignore') as f:
+                with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
                     for line in f:
                         line = line.strip()
-                        if line and not line.startswith('#'):
+                        if line and not line.startswith("#"):
                             combined.append(line)
             except Exception as e:
                 logger.warning(f"Could not load wordlist {fpath}: {e}")
@@ -237,7 +277,7 @@ class PayloadSet:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'PayloadSet':
+    def from_dict(cls, data: dict) -> "PayloadSet":
         ps = cls(set_id=data.get("set_id", 0), name=data.get("name", "Payload Set 1"))
         ps.manual_payloads = data.get("manual_payloads", [])
         ps.wordlist_files = data.get("wordlist_files", [])
@@ -255,6 +295,7 @@ class PayloadSet:
 # CustomVariable - Named variable that generates payload lists
 # ──────────────────────────────────────────────
 
+
 class CustomVariable:
     """
     A user-defined variable that expands to multiple payloads.
@@ -268,30 +309,49 @@ class CustomVariable:
 
     def __init__(self, name: str = ""):
         self.name = name
-        self._values: List[str] = []
-        self._generator_config: Optional[dict] = None
+        self._values: list[str] = []
+        self._generator_config: dict | None = None
 
-    def set_static_list(self, values: List[str]):
+    def set_static_list(self, values: list[str]):
         self._values = values
         self._generator_config = None
 
     def set_range(self, start: int, end: int, step: int = 1):
-        self._generator_config = {"type": "range", "start": start, "end": end, "step": step}
+        self._generator_config = {
+            "type": "range",
+            "start": start,
+            "end": end,
+            "step": step,
+        }
         self._values = []
 
-    def set_template(self, template: str, substitutions: List[str]):
-        self._generator_config = {"type": "template", "template": template, "substitutions": substitutions}
+    def set_template(self, template: str, substitutions: list[str]):
+        self._generator_config = {
+            "type": "template",
+            "template": template,
+            "substitutions": substitutions,
+        }
         self._values = []
 
-    def set_random(self, length: int, count: int, charset: str = "abcdefghijklmnopqrstuvwxyz0123456789"):
-        self._generator_config = {"type": "random", "length": length, "count": count, "charset": charset}
+    def set_random(
+        self,
+        length: int,
+        count: int,
+        charset: str = "abcdefghijklmnopqrstuvwxyz0123456789",
+    ):
+        self._generator_config = {
+            "type": "random",
+            "length": length,
+            "count": count,
+            "charset": charset,
+        }
         self._values = []
 
     def set_file(self, filepath: str):
         self._generator_config = {"type": "file", "filepath": filepath}
         self._values = []
 
-    def get_values(self) -> List[str]:
+    def get_values(self) -> list[str]:
         """Generate/resolve variable values."""
         if self._values:
             return self._values
@@ -303,22 +363,24 @@ class CustomVariable:
         t = cfg.get("type", "")
 
         if t == "range":
-            return [str(v) for v in range(cfg["start"], cfg["end"] + 1, cfg.get("step", 1))]
+            return [
+                str(v) for v in range(cfg["start"], cfg["end"] + 1, cfg.get("step", 1))
+            ]
         elif t == "template":
             return [cfg["template"].format(v) for v in cfg.get("substitutions", [])]
         elif t == "random":
             charset = cfg.get("charset", "abcdefghijklmnopqrstuvwxyz0123456789")
             count = cfg.get("count", 10)
             length = cfg.get("length", 8)
-            return [''.join(random.choices(charset, k=length)) for _ in range(count)]
+            return ["".join(random.choices(charset, k=length)) for _ in range(count)]
         elif t == "file":
             filepath = cfg.get("filepath", "")
             results = []
             try:
-                with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
+                with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
                     for line in f:
                         line = line.strip()
-                        if line and not line.startswith('#'):
+                        if line and not line.startswith("#"):
                             results.append(line)
             except Exception as e:
                 logger.warning(f"Could not load variable file {filepath}: {e}")
@@ -334,7 +396,7 @@ class CustomVariable:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'CustomVariable':
+    def from_dict(cls, data: dict) -> "CustomVariable":
         cv = cls(name=data.get("name", ""))
         cv._values = data.get("values", [])
         cv._generator_config = data.get("generator_config")
@@ -342,13 +404,16 @@ class CustomVariable:
 
     def __repr__(self):
         if self._generator_config:
-            return f"<CustomVar '{self.name}' generator={self._generator_config['type']}>"
+            return (
+                f"<CustomVar '{self.name}' generator={self._generator_config['type']}>"
+            )
         return f"<CustomVar '{self.name}' static={len(self._values)} items>"
 
 
 # ──────────────────────────────────────────────
 # PayloadManager - Orchestrates everything
 # ──────────────────────────────────────────────
+
 
 class PayloadManager:
     """
@@ -360,8 +425,8 @@ class PayloadManager:
     """
 
     def __init__(self):
-        self.payload_sets: Dict[int, PayloadSet] = {}
-        self.custom_variables: Dict[str, CustomVariable] = {}
+        self.payload_sets: dict[int, PayloadSet] = {}
+        self.custom_variables: dict[str, CustomVariable] = {}
 
     def get_or_create_set(self, set_id: int, name: str = None) -> PayloadSet:
         if set_id not in self.payload_sets:
@@ -373,7 +438,7 @@ class PayloadManager:
         if set_id in self.payload_sets:
             del self.payload_sets[set_id]
 
-    def get_set(self, set_id: int) -> Optional[PayloadSet]:
+    def get_set(self, set_id: int) -> PayloadSet | None:
         return self.payload_sets.get(set_id)
 
     def add_custom_variable(self, name: str, variable: CustomVariable):
@@ -383,15 +448,17 @@ class PayloadManager:
         if name in self.custom_variables:
             del self.custom_variables[name]
 
-    def get_variable(self, name: str) -> Optional[CustomVariable]:
+    def get_variable(self, name: str) -> CustomVariable | None:
         return self.custom_variables.get(name)
 
-    def resolve_all_payloads(self) -> Dict[int, List[str]]:
+    def resolve_all_payloads(self) -> dict[int, list[str]]:
         """
         Resolve payloads for all sets.
         Returns {set_id: [processed_payload_strings]}
         """
-        variable_registry = {n: v.get_values() for n, v in self.custom_variables.items()}
+        variable_registry = {
+            n: v.get_values() for n, v in self.custom_variables.items()
+        }
         result = {}
         for set_id, pset in self.payload_sets.items():
             raw_payloads = pset.resolve_payloads(variable_registry)
@@ -408,21 +475,23 @@ class PayloadManager:
     # ── Smart Wordlist Detection ──
 
     @staticmethod
-    def get_wordlist_options() -> List[dict]:
+    def get_wordlist_options() -> list[dict]:
         """Return all available wordlist categories with metadata."""
         options = []
         for key, info in WORDLIST_REGISTRY.items():
-            options.append({
-                "key": key,
-                "label": info["label"],
-                "files": info["files"],
-                "keywords": info["keywords"],
-                "description": info["description"],
-            })
+            options.append(
+                {
+                    "key": key,
+                    "label": info["label"],
+                    "files": info["files"],
+                    "keywords": info["keywords"],
+                    "description": info["description"],
+                }
+            )
         return options
 
     @staticmethod
-    def smart_detect_wordlist(request_text: str) -> List[str]:
+    def smart_detect_wordlist(request_text: str) -> list[str]:
         """
         Analyze the request text and suggest relevant wordlist categories.
         Returns list of wordlist category keys ordered by relevance.
@@ -443,7 +512,7 @@ class PayloadManager:
         return sorted_keys
 
     @staticmethod
-    def get_wordlist_files_for_category(category_key: str) -> List[str]:
+    def get_wordlist_files_for_category(category_key: str) -> list[str]:
         """Get full paths to wordlist files for a given category."""
         info = WORDLIST_REGISTRY.get(category_key)
         if not info:
@@ -460,7 +529,9 @@ class PayloadManager:
     def to_dict(self) -> dict:
         return {
             "payload_sets": {str(k): v.to_dict() for k, v in self.payload_sets.items()},
-            "custom_variables": {k: v.to_dict() for k, v in self.custom_variables.items()},
+            "custom_variables": {
+                k: v.to_dict() for k, v in self.custom_variables.items()
+            },
         }
 
     def to_json(self) -> str:

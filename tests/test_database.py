@@ -40,10 +40,20 @@ def test_database_migrates_and_drops_legacy_ai_tables(tmp_path, monkeypatch):
     import sqlite3
 
     conn = sqlite3.connect(db_path)
-    conn.execute("CREATE TABLE ai_keys (provider_name TEXT, env_var_name TEXT, api_key TEXT, base_url TEXT)")
-    conn.execute("INSERT INTO ai_keys VALUES (?, ?, ?, ?)", ("OpenAI", "OPENAI_API_KEY", "legacy-openai", ""))
-    conn.execute("CREATE TABLE ai_providers (name TEXT, api_key TEXT, model_name TEXT, base_url TEXT, is_active INTEGER)")
-    conn.execute("INSERT INTO ai_providers VALUES (?, ?, ?, ?, ?)", ("ZAI GLM", "legacy-glm", "glm-4.5", "https://glm.example.com", 1))
+    conn.execute(
+        "CREATE TABLE ai_keys (provider_name TEXT, env_var_name TEXT, api_key TEXT, base_url TEXT)"
+    )
+    conn.execute(
+        "INSERT INTO ai_keys VALUES (?, ?, ?, ?)",
+        ("OpenAI", "OPENAI_API_KEY", "legacy-openai", ""),
+    )
+    conn.execute(
+        "CREATE TABLE ai_providers (name TEXT, api_key TEXT, model_name TEXT, base_url TEXT, is_active INTEGER)"
+    )
+    conn.execute(
+        "INSERT INTO ai_providers VALUES (?, ?, ?, ?, ?)",
+        ("ZAI GLM", "legacy-glm", "glm-4.5", "https://glm.example.com", 1),
+    )
     conn.commit()
     conn.close()
 
@@ -81,10 +91,14 @@ def test_database_normalizes_bare_gemini_model_ids(tmp_path):
 def test_database_seeds_bilingual_prompt_presets_and_localizes_display(tmp_path):
     db = DatabaseManager(str(tmp_path / "cloudixsai_proxy.db"))
     try:
-        presets = db.get_prompt_presets(module_name="proxy", preset_kind="command", language_code="ar")
+        presets = db.get_prompt_presets(
+            module_name="proxy", preset_kind="command", language_code="ar"
+        )
         assert presets
 
-        proxy_preset = next(p for p in presets if p["preset_key"] == "proxy_latest_requests_triage")
+        proxy_preset = next(
+            p for p in presets if p["preset_key"] == "proxy_latest_requests_triage"
+        )
         assert proxy_preset["display_title"] == "فرز أحدث طلبات البروكسي"
         assert "سجل البروكسي" in proxy_preset["display_content"]
         assert proxy_preset["is_builtin"] is True
@@ -108,18 +122,26 @@ def test_database_supports_prompt_preset_crud(tmp_path):
             sort_order=999,
         )
 
-        preset = db.get_prompt_preset_by_key("custom_decoder_helper", language_code="en")
+        preset = db.get_prompt_preset_by_key(
+            "custom_decoder_helper", language_code="en"
+        )
         assert preset["id"] == preset_id
         assert preset["display_title"] == "Custom decoder helper"
 
-        updated = db.update_prompt_preset(preset_id, title_en="Updated decoder helper", is_enabled=False)
+        updated = db.update_prompt_preset(
+            preset_id, title_en="Updated decoder helper", is_enabled=False
+        )
         assert updated is True
 
-        disabled_preset = db.get_prompt_preset_by_key("custom_decoder_helper", language_code="en")
+        disabled_preset = db.get_prompt_preset_by_key(
+            "custom_decoder_helper", language_code="en"
+        )
         assert disabled_preset["title_en"] == "Updated decoder helper"
         assert disabled_preset["is_enabled"] is False
 
-        visible_presets = db.get_prompt_presets(module_name="decoder", enabled_only=True)
+        visible_presets = db.get_prompt_presets(
+            module_name="decoder", enabled_only=True
+        )
         assert all(p["preset_key"] != "custom_decoder_helper" for p in visible_presets)
 
         deleted = db.delete_prompt_preset(preset_id)

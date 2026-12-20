@@ -26,7 +26,9 @@ def status_color(status_code):
 
 
 def build_entry_summary_html(data):
-    url = build_item_url(data.get("host", ""), data.get("path", "/"), data.get("scheme", "http"))
+    url = build_item_url(
+        data.get("host", ""), data.get("path", "/"), data.get("scheme", "http")
+    )
     sc = data.get("status_code", 0)
     sc_color = status_color(sc)
     html = f"<h3>URL: <span style='color:#58a6ff'>{url}</span></h3>"

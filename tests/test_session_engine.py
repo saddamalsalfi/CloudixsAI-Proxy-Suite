@@ -23,7 +23,9 @@ class TestSessionUtilsExtract:
         assert result == "def456token"
 
     def test_extract_no_match(self):
-        result = extract_with_regex(r'nonexistent="([^"]+)"', "<html>nothing</html>", "")
+        result = extract_with_regex(
+            r'nonexistent="([^"]+)"', "<html>nothing</html>", ""
+        )
         assert result is None
 
     def test_extract_first_match(self):
@@ -46,9 +48,9 @@ class TestSessionUtilsInject:
     """Test token injection into various request formats."""
 
     def test_inject_into_body_form_data(self):
-        body = 'csrf_token=old_value&param=1'
+        body = "csrf_token=old_value&param=1"
         result = inject_into_body_text(body, "csrf_token", "abc123")
-        assert 'csrf_token=abc123' in result
+        assert "csrf_token=abc123" in result
 
     def test_inject_into_body_json(self):
         body = '{"token": ""}'
@@ -57,7 +59,9 @@ class TestSessionUtilsInject:
 
     def test_inject_into_raw_request_header(self):
         raw = "GET /api HTTP/1.1\nHost: example.com\n\n"
-        result = inject_into_raw_request(raw, "Header", "Authorization", "Bearer token123")
+        result = inject_into_raw_request(
+            raw, "Header", "Authorization", "Bearer token123"
+        )
         assert "Authorization: Bearer token123" in result
 
     def test_inject_into_raw_request_query(self):
@@ -68,7 +72,12 @@ class TestSessionUtilsInject:
     def test_inject_into_request_args_header(self):
         headers = {"Host": "example.com"}
         url, new_headers, body = inject_into_request_args(
-            "http://example.com/api", headers, None, "Header", "Authorization", "Bearer xyz"
+            "http://example.com/api",
+            headers,
+            None,
+            "Header",
+            "Authorization",
+            "Bearer xyz",
         )
         assert new_headers["Authorization"] == "Bearer xyz"
 
@@ -96,9 +105,11 @@ class TestSessionEngine:
 
     def test_add_rule(self):
         rule = self.engine.add_rule(
-            name="CSRF Token", enabled=True,
+            name="CSRF Token",
+            enabled=True,
             extract_regex=r'csrf_token" value="([^"]+)"',
-            inject_target="Body", target_name="csrf_token"
+            inject_target="Body",
+            target_name="csrf_token",
         )
         assert rule.name == "CSRF Token"
         assert rule.enabled is True
@@ -106,31 +117,42 @@ class TestSessionEngine:
 
     def test_update_rule(self):
         rule = self.engine.add_rule(
-            name="Old Name", enabled=True,
-            extract_regex=r'test', inject_target="Header", target_name="X-Test"
+            name="Old Name",
+            enabled=True,
+            extract_regex=r"test",
+            inject_target="Header",
+            target_name="X-Test",
         )
-        assert self.engine.update_rule(rule.id, "New Name", False, r'new', "Body", "new_param")
+        assert self.engine.update_rule(
+            rule.id, "New Name", False, r"new", "Body", "new_param"
+        )
         updated = self.engine.rules[0]
         assert updated.name == "New Name"
         assert updated.enabled is False
 
     def test_remove_rule(self):
         rule = self.engine.add_rule(
-            name="Temp", enabled=True, extract_regex=r't', inject_target="Header", target_name="T"
+            name="Temp",
+            enabled=True,
+            extract_regex=r"t",
+            inject_target="Header",
+            target_name="T",
         )
         self.engine.remove_rule(rule.id)
         assert len(self.engine.rules) == 0
 
     def test_get_rules(self):
-        self.engine.add_rule("R1", True, r'a', "Header", "H1")
-        self.engine.add_rule("R2", True, r'b', "Body", "B1")
+        self.engine.add_rule("R1", True, r"a", "Header", "H1")
+        self.engine.add_rule("R2", True, r"b", "Body", "B1")
         assert len(self.engine.get_rules()) == 2
 
     def test_process_response_extraction(self):
         self.engine.add_rule(
-            name="Token", enabled=True,
+            name="Token",
+            enabled=True,
             extract_regex=r'window\.TOKEN\s*=\s*"([^"]+)"',
-            inject_target="Header", target_name="X-Token"
+            inject_target="Header",
+            target_name="X-Token",
         )
         body = '<script>window.TOKEN = "secret_value_123";</script>'
         self.engine.process_response(body)
@@ -138,16 +160,22 @@ class TestSessionEngine:
 
     def test_process_response_disabled_rule(self):
         self.engine.add_rule(
-            name="Disabled", enabled=False,
-            extract_regex=r'token', inject_target="Header", target_name="X-Tok"
+            name="Disabled",
+            enabled=False,
+            extract_regex=r"token",
+            inject_target="Header",
+            target_name="X-Tok",
         )
         self.engine.process_response("token=abc123")
         assert self.engine.rules[0].current_value is None
 
     def test_process_request_injection(self):
         self.engine.add_rule(
-            name="Auth", enabled=True,
-            extract_regex=r'token=(\w+)', inject_target="Header", target_name="Authorization"
+            name="Auth",
+            enabled=True,
+            extract_regex=r"token=(\w+)",
+            inject_target="Header",
+            target_name="Authorization",
         )
         # Simulate extracting a value
         self.engine.rules[0].current_value = "Bearer extracted_token"

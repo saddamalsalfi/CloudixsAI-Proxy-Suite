@@ -8,8 +8,9 @@ import json
 import os
 from datetime import datetime
 from enum import Enum
-from core.logging_utils import get_logger
+
 from core.__about__ import __version__
+from core.logging_utils import get_logger
 
 logger = get_logger("report_engine")
 
@@ -19,36 +20,112 @@ logger = get_logger("report_engine")
 CWE_MAPPING = {
     "SQL Injection": {"cwe": "CWE-89", "cvss": 9.8, "owasp": "A03:2021"},
     "SQL Injection (Error-Based)": {"cwe": "CWE-89", "cvss": 9.8, "owasp": "A03:2021"},
-    "SQL Injection (Boolean-Based Blind)": {"cwe": "CWE-89", "cvss": 8.5, "owasp": "A03:2021"},
-    "SQL Injection (Time-Based Blind)": {"cwe": "CWE-89", "cvss": 8.5, "owasp": "A03:2021"},
-    "Cross-Site Scripting (Reflected XSS)": {"cwe": "CWE-79", "cvss": 6.1, "owasp": "A03:2021"},
-    "Cross-Site Scripting (Stored XSS)": {"cwe": "CWE-79", "cvss": 8.2, "owasp": "A03:2021"},
-    "Cross-Site Scripting (DOM-Based XSS)": {"cwe": "CWE-79", "cvss": 6.1, "owasp": "A03:2021"},
-    "Cross-Site Scripting (Blind XSS)": {"cwe": "CWE-79", "cvss": 6.1, "owasp": "A03:2021"},
+    "SQL Injection (Boolean-Based Blind)": {
+        "cwe": "CWE-89",
+        "cvss": 8.5,
+        "owasp": "A03:2021",
+    },
+    "SQL Injection (Time-Based Blind)": {
+        "cwe": "CWE-89",
+        "cvss": 8.5,
+        "owasp": "A03:2021",
+    },
+    "Cross-Site Scripting (Reflected XSS)": {
+        "cwe": "CWE-79",
+        "cvss": 6.1,
+        "owasp": "A03:2021",
+    },
+    "Cross-Site Scripting (Stored XSS)": {
+        "cwe": "CWE-79",
+        "cvss": 8.2,
+        "owasp": "A03:2021",
+    },
+    "Cross-Site Scripting (DOM-Based XSS)": {
+        "cwe": "CWE-79",
+        "cvss": 6.1,
+        "owasp": "A03:2021",
+    },
+    "Cross-Site Scripting (Blind XSS)": {
+        "cwe": "CWE-79",
+        "cvss": 6.1,
+        "owasp": "A03:2021",
+    },
     "OS Command Injection (RCE)": {"cwe": "CWE-78", "cvss": 10.0, "owasp": "A03:2021"},
-    "OS Command Injection (Time-Based)": {"cwe": "CWE-78", "cvss": 9.0, "owasp": "A03:2021"},
-    "Path Traversal / Local File Inclusion": {"cwe": "CWE-22", "cvss": 7.5, "owasp": "A01:2021"},
+    "OS Command Injection (Time-Based)": {
+        "cwe": "CWE-78",
+        "cvss": 9.0,
+        "owasp": "A03:2021",
+    },
+    "Path Traversal / Local File Inclusion": {
+        "cwe": "CWE-22",
+        "cvss": 7.5,
+        "owasp": "A01:2021",
+    },
     "Remote File Inclusion (RFI)": {"cwe": "CWE-98", "cvss": 8.5, "owasp": "A01:2021"},
-    "Server-Side Template Injection (SSTI)": {"cwe": "CWE-1336", "cvss": 9.0, "owasp": "A03:2021"},
+    "Server-Side Template Injection (SSTI)": {
+        "cwe": "CWE-1336",
+        "cvss": 9.0,
+        "owasp": "A03:2021",
+    },
     "Open Redirect": {"cwe": "CWE-601", "cvss": 4.3, "owasp": "A01:2021"},
     "CRLF / HTTP Header Injection": {"cwe": "CWE-93", "cvss": 5.3, "owasp": "A03:2021"},
-    "Server-Side Request Forgery (SSRF)": {"cwe": "CWE-918", "cvss": 8.2, "owasp": "A10:2021"},
+    "Server-Side Request Forgery (SSRF)": {
+        "cwe": "CWE-918",
+        "cvss": 8.2,
+        "owasp": "A10:2021",
+    },
     "NoSQL Injection": {"cwe": "CWE-943", "cvss": 9.0, "owasp": "A03:2021"},
     "XML External Entity (XXE)": {"cwe": "CWE-611", "cvss": 7.5, "owasp": "A05:2021"},
     "LDAP Injection": {"cwe": "CWE-90", "cvss": 7.5, "owasp": "A03:2021"},
     "Prototype Pollution": {"cwe": "CWE-1321", "cvss": 6.8, "owasp": "A03:2021"},
-    "Missing X-Frame-Options Header": {"cwe": "CWE-1021", "cvss": 5.3, "owasp": "A04:2021"},
-    "Missing Content-Security-Policy Header": {"cwe": "CWE-1021", "cvss": 5.3, "owasp": "A04:2021"},
-    "Missing X-Content-Type-Options Header": {"cwe": "CWE-693", "cvss": 4.3, "owasp": "A04:2021"},
-    "Missing Strict-Transport-Security Header": {"cwe": "CWE-523", "cvss": 5.9, "owasp": "A04:2021"},
-    "Missing Referrer-Policy Header": {"cwe": "CWE-200", "cvss": 3.1, "owasp": "A01:2021"},
-    "Missing Permissions-Policy Header": {"cwe": "CWE-693", "cvss": 2.1, "owasp": "A04:2021"},
+    "Missing X-Frame-Options Header": {
+        "cwe": "CWE-1021",
+        "cvss": 5.3,
+        "owasp": "A04:2021",
+    },
+    "Missing Content-Security-Policy Header": {
+        "cwe": "CWE-1021",
+        "cvss": 5.3,
+        "owasp": "A04:2021",
+    },
+    "Missing X-Content-Type-Options Header": {
+        "cwe": "CWE-693",
+        "cvss": 4.3,
+        "owasp": "A04:2021",
+    },
+    "Missing Strict-Transport-Security Header": {
+        "cwe": "CWE-523",
+        "cvss": 5.9,
+        "owasp": "A04:2021",
+    },
+    "Missing Referrer-Policy Header": {
+        "cwe": "CWE-200",
+        "cvss": 3.1,
+        "owasp": "A01:2021",
+    },
+    "Missing Permissions-Policy Header": {
+        "cwe": "CWE-693",
+        "cvss": 2.1,
+        "owasp": "A04:2021",
+    },
     "Server Version Disclosure": {"cwe": "CWE-200", "cvss": 2.7, "owasp": "A01:2021"},
     "X-Powered-By Disclosure": {"cwe": "CWE-200", "cvss": 2.7, "owasp": "A01:2021"},
-    "Cookie Without HttpOnly Flag": {"cwe": "CWE-1004", "cvss": 4.3, "owasp": "A04:2021"},
+    "Cookie Without HttpOnly Flag": {
+        "cwe": "CWE-1004",
+        "cvss": 4.3,
+        "owasp": "A04:2021",
+    },
     "Cookie Without Secure Flag": {"cwe": "CWE-614", "cvss": 4.3, "owasp": "A04:2021"},
-    "Missing Cache-Control Header": {"cwe": "CWE-525", "cvss": 2.1, "owasp": "A04:2021"},
-    "Potential SQL Error Disclosure": {"cwe": "CWE-209", "cvss": 5.3, "owasp": "A04:2021"},
+    "Missing Cache-Control Header": {
+        "cwe": "CWE-525",
+        "cvss": 2.1,
+        "owasp": "A04:2021",
+    },
+    "Potential SQL Error Disclosure": {
+        "cwe": "CWE-209",
+        "cvss": 5.3,
+        "owasp": "A04:2021",
+    },
     "Email Address Disclosure": {"cwe": "CWE-200", "cvss": 2.5, "owasp": "A01:2021"},
     "Potential Path Disclosure": {"cwe": "CWE-200", "cvss": 3.5, "owasp": "A01:2021"},
     "Potential API Key/Token": {"cwe": "CWE-798", "cvss": 7.5, "owasp": "A05:2021"},
@@ -60,8 +137,11 @@ CWE_MAPPING = {
 
 SEVERITY_ORDER = {"Critical": 5, "High": 4, "Medium": 3, "Low": 2, "Info": 1}
 SEVERITY_COLORS = {
-    "Critical": "#ff4040", "High": "#f85149",
-    "Medium": "#d29922", "Low": "#58a6ff", "Info": "#8b949e"
+    "Critical": "#ff4040",
+    "High": "#f85149",
+    "Medium": "#d29922",
+    "Low": "#58a6ff",
+    "Info": "#8b949e",
 }
 
 
@@ -82,15 +162,16 @@ class ReportEngine:
         self.start_time = datetime.now()
         self.end_time = None
 
-    def generate(self, findings: list[dict], output_format: str = "html",
-                 output_path: str = "") -> str:
+    def generate(
+        self, findings: list[dict], output_format: str = "html", output_path: str = ""
+    ) -> str:
         """Generate a report and save to file.
-        
+
         Args:
             findings: List of finding dictionaries
             output_format: 'json', 'sarif', 'html', or 'text'
             output_path: File path to save. Auto-generated if empty.
-            
+
         Returns:
             Path to the generated report file.
         """
@@ -98,7 +179,11 @@ class ReportEngine:
 
         if not output_path:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            safe_target = self.scan_target.replace("https://", "").replace("http://", "").replace("/", "_")[:30]
+            safe_target = (
+                self.scan_target.replace("https://", "")
+                .replace("http://", "")
+                .replace("/", "_")[:30]
+            )
             output_path = f"report_{safe_target}_{timestamp}.{output_format}"
 
         generators = {
@@ -110,11 +195,16 @@ class ReportEngine:
 
         generator = generators.get(output_format)
         if not generator:
-            raise ValueError(f"Unsupported format: {output_format}. Use: json, sarif, html, text")
+            raise ValueError(
+                f"Unsupported format: {output_format}. Use: json, sarif, html, text"
+            )
 
         content = generator(findings)
 
-        os.makedirs(os.path.dirname(output_path) if os.path.dirname(output_path) else ".", exist_ok=True)
+        os.makedirs(
+            os.path.dirname(output_path) if os.path.dirname(output_path) else ".",
+            exist_ok=True,
+        )
         with open(output_path, "w", encoding="utf-8") as f:
             f.write(content)
 
@@ -160,7 +250,9 @@ class ReportEngine:
                 "target": self.scan_target,
                 "scan_start": self.start_time.isoformat(),
                 "scan_end": self.end_time.isoformat() if self.end_time else "",
-                "duration_seconds": (self.end_time - self.start_time).total_seconds() if self.end_time else 0,
+                "duration_seconds": (self.end_time - self.start_time).total_seconds()
+                if self.end_time
+                else 0,
             },
             "summary": summary,
             "findings": [],
@@ -200,7 +292,13 @@ class ReportEngine:
             rule_id = f"{vuln_name.replace(' ', '-').replace('/', '-').replace('(', '').replace(')', '')}-{i}"
 
             severity = f.get("severity", "Info")
-            level_map = {"Critical": "error", "High": "error", "Medium": "warning", "Low": "note", "Info": "note"}
+            level_map = {
+                "Critical": "error",
+                "High": "error",
+                "Medium": "warning",
+                "Low": "note",
+                "Info": "note",
+            }
             level = level_map.get(severity, "note")
 
             rule = {
@@ -211,7 +309,11 @@ class ReportEngine:
                 "defaultConfiguration": {"level": level},
                 "helpUri": f"https://cwe.mitre.org/data/definitions/{cwe_data.get('cwe', 'N/A').replace('CWE-', '')}.html",
                 "properties": {
-                    "tags": ["security", severity.lower(), vuln_name.lower().replace(" ", "-")],
+                    "tags": [
+                        "security",
+                        severity.lower(),
+                        vuln_name.lower().replace(" ", "-"),
+                    ],
                     "precision": f.get("confidence", "tentative").lower(),
                 },
             }
@@ -226,16 +328,18 @@ class ReportEngine:
                 "ruleIndex": i,
                 "level": level,
                 "message": {"text": f.get("description", vuln_name)},
-                "locations": [{
-                    "physicalLocation": {
-                        "artifactLocation": {"uri": f.get("url", "")},
-                        "region": {
-                            "snippet": {
-                                "text": f"Parameter: {f.get('parameter', 'N/A')} | Payload: {f.get('payload', 'N/A')}"
-                            }
+                "locations": [
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": f.get("url", "")},
+                            "region": {
+                                "snippet": {
+                                    "text": f"Parameter: {f.get('parameter', 'N/A')} | Payload: {f.get('payload', 'N/A')}"
+                                }
+                            },
                         }
                     }
-                }],
+                ],
                 "properties": {
                     "severity": severity,
                     "confidence": f.get("confidence", "Tentative"),
@@ -248,29 +352,35 @@ class ReportEngine:
         sarif_doc = {
             "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
             "version": "2.1.0",
-            "runs": [{
-                "tool": {
-                    "driver": {
-                        "name": self.tool_name,
-                        "version": self.tool_version,
-                        "informationUri": "https://github.com/cloudixsai/proxy-suite",
-                        "rules": sarif_rules,
-                    }
-                },
-                "results": sarif_results,
-                "properties": {
-                    "target": self.scan_target,
-                    "scan_start": self.start_time.isoformat(),
-                    "scan_end": self.end_time.isoformat() if self.end_time else "",
+            "runs": [
+                {
+                    "tool": {
+                        "driver": {
+                            "name": self.tool_name,
+                            "version": self.tool_version,
+                            "informationUri": "https://github.com/cloudixsai/proxy-suite",
+                            "rules": sarif_rules,
+                        }
+                    },
+                    "results": sarif_results,
+                    "properties": {
+                        "target": self.scan_target,
+                        "scan_start": self.start_time.isoformat(),
+                        "scan_end": self.end_time.isoformat() if self.end_time else "",
+                    },
                 }
-            }]
+            ],
         }
         return json.dumps(sarif_doc, indent=2)
 
     def _generate_html(self, findings: list[dict]) -> str:
         """Generate a professional HTML report with styling."""
         summary = self.get_summary(findings)
-        findings_sorted = sorted(findings, key=lambda f: SEVERITY_ORDER.get(f.get("severity", "Info"), 0), reverse=True)
+        findings_sorted = sorted(
+            findings,
+            key=lambda f: SEVERITY_ORDER.get(f.get("severity", "Info"), 0),
+            reverse=True,
+        )
 
         def esc(text):
             """Escape HTML special characters using stdlib."""
@@ -397,17 +507,17 @@ tr:hover {{ background: #161b22; }}
     <div class="meta">
         Target: <span>{esc(self.scan_target)}</span> |
         Tool: {self.tool_name} v{self.tool_version} |
-        Date: {self.start_time.strftime('%Y-%m-%d %H:%M:%S')}
+        Date: {self.start_time.strftime("%Y-%m-%d %H:%M:%S")}
     </div>
 </div>
 
 <div class="risk-banner">
     <div class="risk-badge">{risk_label} Risk</div>
     <div class="risk-stats">
-        <div class="risk-stat"><div class="num">{summary['total']}</div><div class="label">Findings</div></div>
-        <div class="risk-stat"><div class="num">{summary['by_severity']['Critical']}</div><div class="label">Critical</div></div>
-        <div class="risk-stat"><div class="num">{summary['by_severity']['High']}</div><div class="label">High</div></div>
-        <div class="risk-stat"><div class="num">{summary['by_severity']['Medium']}</div><div class="label">Medium</div></div>
+        <div class="risk-stat"><div class="num">{summary["total"]}</div><div class="label">Findings</div></div>
+        <div class="risk-stat"><div class="num">{summary["by_severity"]["Critical"]}</div><div class="label">Critical</div></div>
+        <div class="risk-stat"><div class="num">{summary["by_severity"]["High"]}</div><div class="label">High</div></div>
+        <div class="risk-stat"><div class="num">{summary["by_severity"]["Medium"]}</div><div class="label">Medium</div></div>
         <div class="risk-stat"><div class="num">{risk_pct}%</div><div class="label">Risk Score</div></div>
     </div>
 </div>
@@ -418,27 +528,27 @@ tr:hover {{ background: #161b22; }}
         <div class="meta-grid">
             <div class="meta-card">
                 <div class="label">Total Findings</div>
-                <div class="value">{summary['total']}</div>
+                <div class="value">{summary["total"]}</div>
             </div>
             <div class="meta-card">
                 <div class="label">Critical</div>
-                <div class="value" style="color:#ff4040">{summary['by_severity']['Critical']}</div>
+                <div class="value" style="color:#ff4040">{summary["by_severity"]["Critical"]}</div>
             </div>
             <div class="meta-card">
                 <div class="label">High</div>
-                <div class="value" style="color:#f85149">{summary['by_severity']['High']}</div>
+                <div class="value" style="color:#f85149">{summary["by_severity"]["High"]}</div>
             </div>
             <div class="meta-card">
                 <div class="label">Medium</div>
-                <div class="value" style="color:#d29922">{summary['by_severity']['Medium']}</div>
+                <div class="value" style="color:#d29922">{summary["by_severity"]["Medium"]}</div>
             </div>
             <div class="meta-card">
                 <div class="label">Low</div>
-                <div class="value" style="color:#58a6ff">{summary['by_severity']['Low']}</div>
+                <div class="value" style="color:#58a6ff">{summary["by_severity"]["Low"]}</div>
             </div>
             <div class="meta-card">
                 <div class="label">Info</div>
-                <div class="value" style="color:#8b949e">{summary['by_severity']['Info']}</div>
+                <div class="value" style="color:#8b949e">{summary["by_severity"]["Info"]}</div>
             </div>
         </div>
         <div style="margin-top: 16px;">
@@ -496,9 +606,9 @@ tr:hover {{ background: #161b22; }}
             <h3>{vuln_name}</h3>
             <div class="meta" style="margin-bottom: 8px;">
                 <span>URL: </span><span style="color:#58a6ff">{url}</span>
-                {f'| Param: <span style="color:#ff7b00">{param}</span>' if param else ''}
+                {f'| Param: <span style="color:#ff7b00">{param}</span>' if param else ""}
                 | Confidence: {confidence}
-                {f'| Payload: <span style="color:#f85149">{payload[:100]}</span>' if payload else ''}
+                {f'| Payload: <span style="color:#f85149">{payload[:100]}</span>' if payload else ""}
             </div>
             <div class="desc">{desc}</div>
             <div class="evidence">{evidence[:2000]}</div>
@@ -514,14 +624,22 @@ tr:hover {{ background: #161b22; }}
     This report is confidential and intended for authorized security testing only.
 </div>
 </body>
-</html>""".format(self.tool_version, self.start_time.strftime('%Y-%m-%d %H:%M:%S'), self.scan_target)
+</html>""".format(
+            self.tool_version,
+            self.start_time.strftime("%Y-%m-%d %H:%M:%S"),
+            self.scan_target,
+        )
 
         return html
 
     def _generate_text(self, findings: list[dict]) -> str:
         """Generate a clean text report for CLI output."""
         summary = self.get_summary(findings)
-        findings_sorted = sorted(findings, key=lambda f: SEVERITY_ORDER.get(f.get("severity", "Info"), 0), reverse=True)
+        findings_sorted = sorted(
+            findings,
+            key=lambda f: SEVERITY_ORDER.get(f.get("severity", "Info"), 0),
+            reverse=True,
+        )
 
         lines = []
         lines.append("=" * 70)
@@ -537,7 +655,9 @@ tr:hover {{ background: #161b22; }}
         lines.append(f"    Medium:            {summary['by_severity']['Medium']}")
         lines.append(f"    Low:               {summary['by_severity']['Low']}")
         lines.append(f"    Info:              {summary['by_severity']['Info']}")
-        lines.append(f"    Risk Score:        {int((summary['score'] / max(summary['max_score'], 1)) * 100)}%")
+        lines.append(
+            f"    Risk Score:        {int((summary['score'] / max(summary['max_score'], 1)) * 100)}%"
+        )
         lines.append("")
         lines.append("=" * 70)
         lines.append("  FINDINGS")

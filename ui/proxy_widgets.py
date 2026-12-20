@@ -30,7 +30,14 @@ class PayloadHighlighter(QSyntaxHighlighter):
 
         b64_format = QTextCharFormat()
         b64_format.setForeground(QColor("#d2a8ff"))
-        self.rules.append((QRegularExpression(r"\b(?:[A-Za-z0-9+/]{4}){4,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\b"), b64_format))
+        self.rules.append(
+            (
+                QRegularExpression(
+                    r"\b(?:[A-Za-z0-9+/]{4}){4,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\b"
+                ),
+                b64_format,
+            )
+        )
 
         url_format = QTextCharFormat()
         url_format.setForeground(QColor("#79c0ff"))
@@ -42,7 +49,14 @@ class PayloadHighlighter(QSyntaxHighlighter):
 
         jwt_format = QTextCharFormat()
         jwt_format.setForeground(QColor("#a5d6ff"))
-        self.rules.append((QRegularExpression(r"\beyJ[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\b"), jwt_format))
+        self.rules.append(
+            (
+                QRegularExpression(
+                    r"\beyJ[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\b"
+                ),
+                jwt_format,
+            )
+        )
 
     def highlightBlock(self, text):
         for pattern, fmt in self.rules:
@@ -65,11 +79,22 @@ class SmartDecoderDialog(QDialog):
         enc_layout = QHBoxLayout()
         enc_layout.addWidget(QLabel(_("Encoding Method:")))
         self.combo_encoding = QComboBox()
-        self.combo_encoding.addItems([
-            _("Auto-Detect"), _("Base64"), _("Base64 URL-Safe"), _("URL Encoded"),
-            _("Unicode Escape (Arabic/UTF-8)"), _("Hex"), _("HTML Entity"),
-            _("Base32"), _("ROT13"), _("Gzip (Base64)"), _("Deflate (Base64)"), _("Plain Text (None)"),
-        ])
+        self.combo_encoding.addItems(
+            [
+                _("Auto-Detect"),
+                _("Base64"),
+                _("Base64 URL-Safe"),
+                _("URL Encoded"),
+                _("Unicode Escape (Arabic/UTF-8)"),
+                _("Hex"),
+                _("HTML Entity"),
+                _("Base32"),
+                _("ROT13"),
+                _("Gzip (Base64)"),
+                _("Deflate (Base64)"),
+                _("Plain Text (None)"),
+            ]
+        )
         enc_layout.addWidget(self.combo_encoding)
         enc_layout.addStretch()
         layout.addLayout(enc_layout)
@@ -97,11 +122,22 @@ class SmartDecoderDialog(QDialog):
         try:
             if r"\u" in text and len(text) > 4:
                 self.encoding_type = "Unicode Escape (Arabic/UTF-8)"
-            elif re.match(r"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$", text) and len(text) > 10 and r"\u" not in text:
+            elif (
+                re.match(
+                    r"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                    text,
+                )
+                and len(text) > 10
+                and r"\u" not in text
+            ):
                 self.encoding_type = "Base64"
             elif "%" in text:
                 self.encoding_type = "URL Encoded"
-            elif re.match(r"^[a-fA-F0-9]+$", text) and len(text) % 2 == 0 and len(text) > 4:
+            elif (
+                re.match(r"^[a-fA-F0-9]+$", text)
+                and len(text) % 2 == 0
+                and len(text) > 4
+            ):
                 self.encoding_type = "Hex"
             elif "&" in text and ";" in text:
                 self.encoding_type = "HTML Entity"
@@ -113,7 +149,9 @@ class SmartDecoderDialog(QDialog):
         self.plain_edit.textChanged.connect(self._reencode)
         self._on_encoding_changed(self.encoding_type)
 
-        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        btn_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
         btn_box.accepted.connect(self.accept)
         btn_box.rejected.connect(self.reject)
         layout.addWidget(btn_box)
@@ -132,7 +170,9 @@ class SmartDecoderDialog(QDialog):
             elif enc_type == "URL Encoded":
                 plain = urllib.parse.unquote(text)
             elif enc_type == "Unicode Escape (Arabic/UTF-8)":
-                plain = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
+                plain = re.sub(
+                    r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text
+                )
             elif enc_type == "Hex":
                 plain = bytes.fromhex(text).decode("utf-8", errors="replace")
             elif enc_type == "HTML Entity":
@@ -142,11 +182,15 @@ class SmartDecoderDialog(QDialog):
             elif enc_type == "ROT13":
                 plain = codecs.encode(text, "rot_13")
             elif enc_type == "Gzip (Base64)":
-                plain = gzip.decompress(base64.b64decode(text)).decode("utf-8", errors="replace")
+                plain = gzip.decompress(base64.b64decode(text)).decode(
+                    "utf-8", errors="replace"
+                )
             elif enc_type == "Deflate (Base64)":
-                plain = zlib.decompress(base64.b64decode(text)).decode("utf-8", errors="replace")
+                plain = zlib.decompress(base64.b64decode(text)).decode(
+                    "utf-8", errors="replace"
+                )
         except Exception as exc:
-            plain = f"[Error decoding: {str(exc)}]\n\n{text}"
+            plain = f"[Error decoding: {exc!s}]\n\n{text}"
 
         self.plain_edit.blockSignals(True)
         self.plain_edit.setPlainText(plain)
@@ -160,11 +204,17 @@ class SmartDecoderDialog(QDialog):
             if self.encoding_type == "Base64":
                 encoded = base64.b64encode(plain.encode("utf-8")).decode("utf-8")
             elif self.encoding_type == "Base64 URL-Safe":
-                encoded = base64.urlsafe_b64encode(plain.encode("utf-8")).decode("utf-8").rstrip("=")
+                encoded = (
+                    base64.urlsafe_b64encode(plain.encode("utf-8"))
+                    .decode("utf-8")
+                    .rstrip("=")
+                )
             elif self.encoding_type == "URL Encoded":
                 encoded = urllib.parse.quote(plain)
             elif self.encoding_type == "Unicode Escape (Arabic/UTF-8)":
-                encoded = "".join(c if ord(c) < 128 else f"\\u{ord(c):04x}" for c in plain)
+                encoded = "".join(
+                    c if ord(c) < 128 else f"\\u{ord(c):04x}" for c in plain
+                )
             elif self.encoding_type == "Hex":
                 encoded = plain.encode("utf-8").hex()
             elif self.encoding_type == "HTML Entity":
@@ -174,9 +224,13 @@ class SmartDecoderDialog(QDialog):
             elif self.encoding_type == "ROT13":
                 encoded = codecs.encode(plain, "rot_13")
             elif self.encoding_type == "Gzip (Base64)":
-                encoded = base64.b64encode(gzip.compress(plain.encode("utf-8"))).decode("utf-8")
+                encoded = base64.b64encode(gzip.compress(plain.encode("utf-8"))).decode(
+                    "utf-8"
+                )
             elif self.encoding_type == "Deflate (Base64)":
-                encoded = base64.b64encode(zlib.compress(plain.encode("utf-8"))).decode("utf-8")
+                encoded = base64.b64encode(zlib.compress(plain.encode("utf-8"))).decode(
+                    "utf-8"
+                )
         except Exception:
             pass
         self.reencoded_edit.setPlainText(encoded)
@@ -193,18 +247,18 @@ class HTTPRequestHighlighter(QSyntaxHighlighter):
     """
 
     # GitHub Dark colors
-    COLOR_METHOD = "#ff7b00"       # orange
-    COLOR_HTTP_VER = "#58a6ff"     # blue
-    HEADER_NAME = "#bc8cff"        # purple
-    STATUS_2XX = "#3fb950"         # green
-    STATUS_3XX = "#d29922"         # yellow
-    STATUS_4XX = "#f85149"         # red
-    STATUS_5XX = "#da3633"         # dark red
-    JSON_STRING = "#a5d6ff"        # light blue
-    JSON_KEY = "#7ee787"           # green
-    JSON_NUMBER = "#79c0ff"        # blue
-    JSON_BOOL = "#ff7b72"          # red
-    COLOR_COMMENT = "#8b949e"      # gray
+    COLOR_METHOD = "#ff7b00"  # orange
+    COLOR_HTTP_VER = "#58a6ff"  # blue
+    HEADER_NAME = "#bc8cff"  # purple
+    STATUS_2XX = "#3fb950"  # green
+    STATUS_3XX = "#d29922"  # yellow
+    STATUS_4XX = "#f85149"  # red
+    STATUS_5XX = "#da3633"  # dark red
+    JSON_STRING = "#a5d6ff"  # light blue
+    JSON_KEY = "#7ee787"  # green
+    JSON_NUMBER = "#79c0ff"  # blue
+    JSON_BOOL = "#ff7b72"  # red
+    COLOR_COMMENT = "#8b949e"  # gray
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -245,13 +299,17 @@ class HTTPRequestHighlighter(QSyntaxHighlighter):
         ).match(line)
         if request_match.hasMatch():
             # Actually find the method word length
-            method_m = re.match(r"^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT)", line)
+            method_m = re.match(
+                r"^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT)", line
+            )
             if method_m:
                 self.setFormat(0, method_m.end(), self.fmt_method)
             # HTTP version
             ver_m = re.search(r"(HTTP/\d(?:\.\d)?)", line)
             if ver_m:
-                self.setFormat(ver_m.start(), ver_m.end() - ver_m.start(), self.fmt_http_ver)
+                self.setFormat(
+                    ver_m.start(), ver_m.end() - ver_m.start(), self.fmt_http_ver
+                )
             self._in_json_body = False
             return
 
@@ -278,7 +336,11 @@ class HTTPRequestHighlighter(QSyntaxHighlighter):
 
         # Header line: Name: value
         header_match = re.match(r"^([A-Za-z][A-Za-z0-9-]*):", line)
-        if header_match and not stripped.startswith(" ") and not stripped.startswith("\t"):
+        if (
+            header_match
+            and not stripped.startswith(" ")
+            and not stripped.startswith("\t")
+        ):
             self.setFormat(0, header_match.end(1), self.fmt_header)
             self._in_json_body = False
             return
@@ -301,7 +363,8 @@ class HTTPRequestHighlighter(QSyntaxHighlighter):
             stripped.startswith("{")
             or stripped.startswith("[")
             or re.match(r'^"[^"]*"\s*:', stripped) is not None
-            or re.match(r'^[\[\]{},\s]*$', stripped) is not None and stripped
+            or re.match(r"^[\[\]{},\s]*$", stripped) is not None
+            and stripped
         )
 
     def _highlight_json_line(self, text):
@@ -315,10 +378,14 @@ class HTTPRequestHighlighter(QSyntaxHighlighter):
             key_end = colon_pos
             # Walk back from colon to find closing quote of key
             for i in range(colon_pos - 1, match.capturedStart(), -1):
-                if text[i] == '"' and (i == 0 or text[i - 1] != '\\'):
+                if text[i] == '"' and (i == 0 or text[i - 1] != "\\"):
                     key_end = i + 1
                     break
-            self.setFormat(match.capturedStart(), key_end - match.capturedStart(), self.fmt_json_key)
+            self.setFormat(
+                match.capturedStart(),
+                key_end - match.capturedStart(),
+                self.fmt_json_key,
+            )
 
         # JSON strings (not keys): standalone "value" not followed by :
         str_re = QRegularExpression(r'"([^"\\]*(?:\\.[^"\\]*)*)"')
@@ -326,10 +393,12 @@ class HTTPRequestHighlighter(QSyntaxHighlighter):
         while str_iter.hasNext():
             match = str_iter.next()
             # Check if this is a key (followed by optional whitespace and colon)
-            after = text[match.capturedEnd():].lstrip()
+            after = text[match.capturedEnd() :].lstrip()
             if after.startswith(":"):
                 continue  # already highlighted as key
-            self.setFormat(match.capturedStart(), match.capturedLength(), self.fmt_json_string)
+            self.setFormat(
+                match.capturedStart(), match.capturedLength(), self.fmt_json_string
+            )
 
         # JSON numbers
         num_re = QRegularExpression(r'(?<!")\b(-?\d+\.?\d*(?:[eE][+-]?\d+)?)\b')
@@ -337,22 +406,26 @@ class HTTPRequestHighlighter(QSyntaxHighlighter):
         while num_iter.hasNext():
             match = num_iter.next()
             # Avoid matching inside quoted strings
-            before = text[:match.capturedStart()]
+            before = text[: match.capturedStart()]
             quote_count = before.count('"') - before.count('\\"')
             if quote_count % 2 != 0:
                 continue  # inside a string
-            self.setFormat(match.capturedStart(), match.capturedLength(), self.fmt_json_number)
+            self.setFormat(
+                match.capturedStart(), match.capturedLength(), self.fmt_json_number
+            )
 
         # JSON booleans and null
-        bool_re = QRegularExpression(r'\b(true|false|null)\b')
+        bool_re = QRegularExpression(r"\b(true|false|null)\b")
         bool_iter = bool_re.globalMatch(text)
         while bool_iter.hasNext():
             match = bool_iter.next()
-            before = text[:match.capturedStart()]
+            before = text[: match.capturedStart()]
             quote_count = before.count('"') - before.count('\\"')
             if quote_count % 2 != 0:
                 continue
-            self.setFormat(match.capturedStart(), match.capturedLength(), self.fmt_json_bool)
+            self.setFormat(
+                match.capturedStart(), match.capturedLength(), self.fmt_json_bool
+            )
 
 
 class SmartTextEdit(QTextEdit):

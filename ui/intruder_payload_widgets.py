@@ -3,32 +3,65 @@ CloudixsAI Proxy - Intruder Payload UI Widgets
 Advanced widgets for payload management: multi-wordlist, processors, custom variables.
 """
 
-import os
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QGroupBox, QLabel,
-    QPushButton, QComboBox, QTextEdit, QListWidget, QListWidgetItem,
-    QFileDialog, QDialog, QDialogButtonBox, QFormLayout, QLineEdit,
-    QSpinBox, QCheckBox, QTabWidget, QTreeWidget, QTreeWidgetItem,
-    QSplitter, QFrame, QMenu, QMessageBox, QInputDialog, QToolButton,
-    QRadioButton, QButtonGroup, QAbstractItemView, QHeaderView,
-    QScrollArea, QStackedLayout
+    QButtonGroup,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QFrame,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QRadioButton,
+    QScrollArea,
+    QSpinBox,
+    QSplitter,
+    QStackedLayout,
+    QTabWidget,
+    QTextEdit,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
-from PyQt6.QtCore import Qt, pyqtSignal, QSize
-from PyQt6.QtGui import QAction, QColor, QFont, QIcon
 
-from core.intruder_payload_manager import PayloadManager, PayloadSet, CustomVariable, WORDLIST_DIR
-from core.intruder_processors import BUILTIN_PROCESSORS, get_processor_by_name, PayloadProcessor
 from core.i18n import _
+from core.intruder_payload_manager import (
+    WORDLIST_DIR,
+    CustomVariable,
+    PayloadManager,
+    PayloadSet,
+)
+from core.intruder_processors import (
+    BUILTIN_PROCESSORS,
+    PayloadProcessor,
+    get_processor_by_name,
+)
+from core.logging_utils import get_logger
+
+logger = get_logger("intruder_payload_widgets")
 
 
 # ─────────────────────────────────────────────────────────
 # Wordlist Selection Dialog
 # ─────────────────────────────────────────────────────────
 
+
 class SmartWordlistDialog(QDialog):
     """Dialog for smart wordlist selection - suggests relevant wordlists and allows browsing all."""
 
-    def __init__(self, payload_manager: PayloadManager, request_text: str = "", parent=None):
+    def __init__(
+        self, payload_manager: PayloadManager, request_text: str = "", parent=None
+    ):
         super().__init__(parent)
         self.payload_manager = payload_manager
         self.request_text = request_text
@@ -50,8 +83,12 @@ class SmartWordlistDialog(QDialog):
         if self.request_text:
             suggestions = self.payload_manager.smart_detect_wordlist(self.request_text)
             if suggestions:
-                suggest_label = QLabel(_("Smart Suggestions (based on request analysis):"))
-                suggest_label.setStyleSheet("color: #3fb950; font-weight: bold; font-size: 12px;")
+                suggest_label = QLabel(
+                    _("Smart Suggestions (based on request analysis):")
+                )
+                suggest_label.setStyleSheet(
+                    "color: #3fb950; font-weight: bold; font-size: 12px;"
+                )
                 layout.addWidget(suggest_label)
 
                 suggest_layout = QHBoxLayout()
@@ -123,7 +160,9 @@ class SmartWordlistDialog(QDialog):
             group.setToolTip(opt.get("description", ""))
             group.setCheckable(True)
             group.setChecked(opt["key"] in self.selected_categories)
-            group.toggled.connect(lambda checked, k=opt["key"]: self._on_category_toggled(k, checked))
+            group.toggled.connect(
+                lambda checked, k=opt["key"]: self._on_category_toggled(k, checked)
+            )
 
             group_layout = QVBoxLayout(group)
 
@@ -139,16 +178,22 @@ class SmartWordlistDialog(QDialog):
             group_layout.addWidget(desc_label)
 
             # Sample count
-            sample_files = self.payload_manager.get_wordlist_files_for_category(opt["key"])
+            sample_files = self.payload_manager.get_wordlist_files_for_category(
+                opt["key"]
+            )
             total_lines = 0
             for sf in sample_files:
                 try:
-                    with open(sf, 'r', encoding='utf-8', errors='ignore') as f:
-                        total_lines += sum(1 for l in f if l.strip() and not l.startswith('#'))
-                except:
-                    pass
+                    with open(sf, "r", encoding="utf-8", errors="ignore") as f:
+                        total_lines += sum(
+                            1 for line in f if line.strip() and not line.startswith("#")
+                        )
+                except OSError as exc:
+                    logger.warning("Unable to read wordlist %s: %s", sf, exc)
             count_label = QLabel(_("~{count} payloads").format(count=total_lines))
-            count_label.setStyleSheet("color: #ff7b00; font-size: 12px; font-weight: bold;")
+            count_label.setStyleSheet(
+                "color: #ff7b00; font-size: 12px; font-weight: bold;"
+            )
             group_layout.addWidget(count_label)
 
             cat_layout.addWidget(group)
@@ -200,14 +245,18 @@ class SmartWordlistDialog(QDialog):
         for key in self.selected_categories:
             info = self._get_info(key)
             if info:
-                item = QTreeWidgetItem([info["label"], ", ".join(info.get("files", []))])
+                item = QTreeWidgetItem(
+                    [info["label"], ", ".join(info.get("files", []))]
+                )
                 item.setData(0, Qt.ItemDataRole.UserRole, key)
                 self.current_list.addTopLevelItem(item)
 
     def _browse_custom_file(self):
         path, _filter = QFileDialog.getOpenFileName(
-            self, _("Select Wordlist File"), WORDLIST_DIR,
-            _("Text Files (*.txt);;All Files (*)")
+            self,
+            _("Select Wordlist File"),
+            WORDLIST_DIR,
+            _("Text Files (*.txt);;All Files (*)"),
         )
         if path:
             self.custom_file_list.addItem(path)
@@ -233,8 +282,10 @@ class SmartWordlistDialog(QDialog):
 # Payload Processor Selector Widget
 # ─────────────────────────────────────────────────────────
 
+
 class PayloadProcessorWidget(QWidget):
     """Widget for selecting and configuring a payload processor."""
+
     changed = pyqtSignal()
 
     def __init__(self, parent=None):
@@ -278,8 +329,10 @@ class PayloadProcessorWidget(QWidget):
 # Prefix/Suffix Widget
 # ─────────────────────────────────────────────────────────
 
+
 class PrefixSuffixWidget(QWidget):
     """Widget for configuring prefix and suffix for payloads."""
+
     changed = pyqtSignal()
 
     def __init__(self, parent=None):
@@ -324,13 +377,18 @@ class PrefixSuffixWidget(QWidget):
 # Custom Variable Editor Dialog
 # ─────────────────────────────────────────────────────────
 
+
 class CustomVariableDialog(QDialog):
     """Dialog for creating/editing custom variables."""
 
     def __init__(self, variable: CustomVariable = None, parent=None):
         super().__init__(parent)
         self.variable = variable or CustomVariable()
-        self.setWindowTitle(_("Custom Variable: {name}").format(name=self.variable.name or _("New Variable")))
+        self.setWindowTitle(
+            _("Custom Variable: {name}").format(
+                name=self.variable.name or _("New Variable")
+            )
+        )
         self.setMinimumWidth(500)
         self._init_ui()
 
@@ -357,8 +415,13 @@ class CustomVariableDialog(QDialog):
         self.random_radio = QRadioButton(_("Random Strings"))
         self.file_radio = QRadioButton(_("Load from File"))
 
-        for rb in [self.static_radio, self.range_radio, self.template_radio,
-                    self.random_radio, self.file_radio]:
+        for rb in [
+            self.static_radio,
+            self.range_radio,
+            self.template_radio,
+            self.random_radio,
+            self.file_radio,
+        ]:
             type_layout.addWidget(rb)
             self.type_buttons.addButton(rb)
 
@@ -375,7 +438,7 @@ class CustomVariableDialog(QDialog):
         self.static_text.setPlaceholderText(_("Enter values, one per line"))
         self.static_text.setMaximumHeight(150)
         if self.variable._values and not self.variable._generator_config:
-            self.static_text.setPlainText('\n'.join(self.variable._values))
+            self.static_text.setPlainText("\n".join(self.variable._values))
         self.stack_layout.addWidget(self.static_text)
 
         # Page 1: Range
@@ -401,7 +464,9 @@ class CustomVariableDialog(QDialog):
         self.template_input = QLineEdit("{0}")
         self.template_input.setPlaceholderText(_("e.g. user{0}@domain.com"))
         self.template_substitutions = QTextEdit()
-        self.template_substitutions.setPlaceholderText(_("Substitution values, one per line"))
+        self.template_substitutions.setPlaceholderText(
+            _("Substitution values, one per line")
+        )
         self.template_substitutions.setMaximumHeight(100)
         template_layout.addRow(_("Template:"), self.template_input)
         template_layout.addRow(_("Substitutions:"), self.template_substitutions)
@@ -463,17 +528,33 @@ class CustomVariableDialog(QDialog):
 
         if self.static_radio.isChecked():
             self.variable.set_static_list(
-                [l.strip() for l in self.static_text.toPlainText().split('\n') if l.strip()]
+                [
+                    line.strip()
+                    for line in self.static_text.toPlainText().split("\n")
+                    if line.strip()
+                ]
             )
         elif self.range_radio.isChecked():
-            self.variable.set_range(self.range_start.value(), self.range_end.value(), self.range_step.value())
+            self.variable.set_range(
+                self.range_start.value(),
+                self.range_end.value(),
+                self.range_step.value(),
+            )
         elif self.template_radio.isChecked():
             self.variable.set_template(
                 self.template_input.text(),
-                [l.strip() for l in self.template_substitutions.toPlainText().split('\n') if l.strip()]
+                [
+                    line.strip()
+                    for line in self.template_substitutions.toPlainText().split("\n")
+                    if line.strip()
+                ],
             )
         elif self.random_radio.isChecked():
-            self.variable.set_random(self.random_length.value(), self.random_count.value(), self.random_charset.text())
+            self.variable.set_random(
+                self.random_length.value(),
+                self.random_count.value(),
+                self.random_charset.text(),
+            )
         elif self.file_radio.isChecked():
             self.variable.set_file(self.file_path_input.text())
 
@@ -484,8 +565,10 @@ class CustomVariableDialog(QDialog):
 # Custom Variable Manager Widget
 # ─────────────────────────────────────────────────────────
 
+
 class CustomVariableListWidget(QWidget):
     """Widget for managing custom variables."""
+
     changed = pyqtSignal()
 
     def __init__(self, payload_manager: PayloadManager, parent=None):
@@ -529,7 +612,11 @@ class CustomVariableListWidget(QWidget):
         self.variable_list.clear()
         for name, var in self.payload_manager.custom_variables.items():
             values = var.get_values()
-            type_str = "Static" if not var._generator_config else var._generator_config.get("type", "Unknown").capitalize()
+            type_str = (
+                "Static"
+                if not var._generator_config
+                else var._generator_config.get("type", "Unknown").capitalize()
+            )
             item = QTreeWidgetItem([name, type_str, str(len(values))])
             item.setData(0, Qt.ItemDataRole.UserRole, name)
             self.variable_list.addTopLevelItem(item)
@@ -582,12 +669,15 @@ class CustomVariableListWidget(QWidget):
 # Payload Set Editor Panel (inside intruder tab)
 # ─────────────────────────────────────────────────────────
 
+
 class PayloadSetPanel(QGroupBox):
     """Panel for editing a single PayloadSet with full configuration."""
 
     changed = pyqtSignal()
 
-    def __init__(self, payload_set: PayloadSet, payload_manager: PayloadManager, parent=None):
+    def __init__(
+        self, payload_set: PayloadSet, payload_manager: PayloadManager, parent=None
+    ):
         super().__init__(parent)
         self.payload_set = payload_set
         self.payload_manager = payload_manager
@@ -692,7 +782,9 @@ class PayloadSetPanel(QGroupBox):
 
         # Payload count
         self.count_label = QLabel("")
-        self.count_label.setStyleSheet("color: #ff7b00; font-size: 12px; font-weight: bold;")
+        self.count_label.setStyleSheet(
+            "color: #ff7b00; font-size: 12px; font-weight: bold;"
+        )
         layout.addWidget(self.count_label)
 
     def _populate(self):
@@ -744,8 +836,10 @@ class PayloadSetPanel(QGroupBox):
 
     def _add_wordlist_file(self):
         path, _filter = QFileDialog.getOpenFileName(
-            self, _("Select Wordlist File"), WORDLIST_DIR,
-            _("Text Files (*.txt);;All Files (*)")
+            self,
+            _("Select Wordlist File"),
+            WORDLIST_DIR,
+            _("Text Files (*.txt);;All Files (*)"),
         )
         if path:
             self.payload_set.add_wordlist(path)
@@ -755,10 +849,9 @@ class PayloadSetPanel(QGroupBox):
 
     def _smart_selection(self):
         """Open smart wordlist selection dialog."""
-        from ui.intruder_tab import IntruderTab
         parent_tab = self._find_intruder_tab()
         request_text = ""
-        if parent_tab and hasattr(parent_tab, 'req_text'):
+        if parent_tab and hasattr(parent_tab, "req_text"):
             request_text = parent_tab.req_text.toPlainText()
 
         dialog = SmartWordlistDialog(self.payload_manager, request_text, parent=self)
@@ -775,6 +868,7 @@ class PayloadSetPanel(QGroupBox):
         p = self.parent()
         while p:
             from ui.intruder_tab import IntruderTab
+
             if isinstance(p, IntruderTab):
                 return p
             p = p.parent()
@@ -817,10 +911,12 @@ class PayloadSetPanel(QGroupBox):
         line_count = 0
         for fpath in self.payload_set.wordlist_files:
             try:
-                with open(fpath, 'r', encoding='utf-8', errors='ignore') as f:
-                    line_count += sum(1 for l in f if l.strip() and not l.startswith('#'))
-            except:
-                pass
+                with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
+                    line_count += sum(
+                        1 for line in f if line.strip() and not line.startswith("#")
+                    )
+            except OSError as exc:
+                logger.warning("Unable to read wordlist %s: %s", fpath, exc)
         manual_count = len(self.payload_set.manual_payloads)
         var_count = sum(
             len(self.payload_manager.get_variable(n).get_values())
@@ -829,11 +925,15 @@ class PayloadSetPanel(QGroupBox):
         )
         total = line_count + manual_count + var_count
         self.wordlist_stats.setText(
-            _("{files} files, {manual} manual, {vars} variables = ~{total} payloads").format(
+            _(
+                "{files} files, {manual} manual, {vars} variables = ~{total} payloads"
+            ).format(
                 files=len(self.payload_set.wordlist_files),
                 manual=manual_count,
                 vars=len(self.payload_set.custom_variable_names),
-                total=total
+                total=total,
             )
         )
-        self.count_label.setText(_("Total: {total} payloads (before processing)").format(total=total))
+        self.count_label.setText(
+            _("Total: {total} payloads (before processing)").format(total=total)
+        )

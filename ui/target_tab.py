@@ -3,19 +3,33 @@ CloudixsAI Proxy - Target / Sitemap Tab UI
 Manages target scope and displays discovered sitemap.
 """
 
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QTreeWidget,
-    QTreeWidgetItem, QTextEdit, QLabel, QPushButton, QLineEdit,
-    QGroupBox, QTableWidget, QTableWidgetItem, QHeaderView,
-    QCheckBox, QTabWidget
-)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QTextCursor
-from core.i18n import _
-from PyQt6.QtWidgets import QMenu, QApplication
-from core.recon_engine import ReconEngine
+from PyQt6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QPushButton,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QTextEdit,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
 from core.crawler_engine import CrawlerWorker
+from core.i18n import _
 from core.logging_utils import get_logger
+from core.recon_engine import ReconEngine
 from ui.target_utils import (
     build_entry_summary_html,
     build_host_summary_html,
@@ -25,7 +39,6 @@ from ui.target_utils import (
     build_response_html,
     child_matches_filter,
 )
-
 
 logger = get_logger("target_tab")
 
@@ -74,7 +87,9 @@ class TargetTab(QWidget):
 
         self.scope_table = QTableWidget(0, 4)
         self.scope_table.setHorizontalHeaderLabels([_("Host"), _("Protocol"), "", ""])
-        self.scope_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.scope_table.horizontalHeader().setSectionResizeMode(
+            0, QHeaderView.ResizeMode.Stretch
+        )
         self.scope_table.setColumnWidth(1, 80)
         self.scope_table.setColumnWidth(2, 80)
         self.scope_table.setColumnWidth(3, 80)
@@ -86,19 +101,19 @@ class TargetTab(QWidget):
         # Sitemap tree
         tree_group = QGroupBox(_("Sitemap"))
         tree_layout = QVBoxLayout(tree_group)
-        
+
         # Filters row
         filter_row = QHBoxLayout()
         self.sitemap_search = QLineEdit()
         self.sitemap_search.setPlaceholderText(_("Search paths/URLs..."))
         self.sitemap_search.textChanged.connect(self._filter_sitemap)
         filter_row.addWidget(self.sitemap_search)
-        
+
         self.in_scope_check = QCheckBox(_("In-scope only"))
         self.in_scope_check.stateChanged.connect(self._filter_sitemap)
         filter_row.addWidget(self.in_scope_check)
         tree_layout.addLayout(filter_row)
-        
+
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels([_("URL"), _("Status"), _("Type")])
         self.tree.setColumnWidth(0, 300)
@@ -115,29 +130,37 @@ class TargetTab(QWidget):
         right = QWidget()
         right_layout = QVBoxLayout(right)
         right_layout.setContentsMargins(0, 0, 0, 0)
-        
+
         self.tabs = QTabWidget()
-        
+
         self.recon_text = QTextEdit()
         self.recon_text.setReadOnly(True)
-        self.recon_text.setStyleSheet("font-family: Consolas, monospace; font-size: 13px;")
+        self.recon_text.setStyleSheet(
+            "font-family: Consolas, monospace; font-size: 13px;"
+        )
         self.tabs.addTab(self.recon_text, _("Summary & Recon"))
-        
+
         self.req_text = QTextEdit()
         self.req_text.setReadOnly(True)
-        self.req_text.setStyleSheet("font-family: Consolas, monospace; font-size: 13px;")
+        self.req_text.setStyleSheet(
+            "font-family: Consolas, monospace; font-size: 13px;"
+        )
         self.tabs.addTab(self.req_text, _("Request"))
-        
+
         self.res_text = QTextEdit()
         self.res_text.setReadOnly(True)
-        self.res_text.setStyleSheet("font-family: Consolas, monospace; font-size: 13px;")
+        self.res_text.setStyleSheet(
+            "font-family: Consolas, monospace; font-size: 13px;"
+        )
         self.tabs.addTab(self.res_text, _("Response"))
-        
+
         self.crawl_text = QTextEdit()
         self.crawl_text.setReadOnly(True)
-        self.crawl_text.setStyleSheet("font-family: Consolas, monospace; font-size: 13px; background: #0d1117; color: #8b949e; border: none; padding: 6px;")
+        self.crawl_text.setStyleSheet(
+            "font-family: Consolas, monospace; font-size: 13px; background: #0d1117; color: #8b949e; border: none; padding: 6px;"
+        )
         self.tabs.addTab(self.crawl_text, _("Crawler Log"))
-        
+
         right_layout.addWidget(self.tabs)
         splitter.addWidget(right)
 
@@ -176,7 +199,9 @@ class TargetTab(QWidget):
             self.sitemap[host] = {}
             host_item = QTreeWidgetItem(self.tree, [host, "", ""])
             host_item.setForeground(0, QColor("#ff7b00"))
-            host_item.setData(0, Qt.ItemDataRole.UserRole, {"type": "host", "host": host})
+            host_item.setData(
+                0, Qt.ItemDataRole.UserRole, {"type": "host", "host": host}
+            )
 
         self.sitemap[host][path] = entry_data
 
@@ -193,7 +218,7 @@ class TargetTab(QWidget):
                 elif sc >= 400:
                     path_item.setForeground(1, QColor("#f85149"))
                 path_item.setData(0, Qt.ItemDataRole.UserRole, entry_data)
-                self._filter_item(path_item, host) # Apply current filters
+                self._filter_item(path_item, host)  # Apply current filters
                 break
         else:
             # Re-apply filter if new host added
@@ -202,46 +227,58 @@ class TargetTab(QWidget):
     def _filter_sitemap(self):
         search_text = self.sitemap_search.text().lower()
         in_scope = self.in_scope_check.isChecked()
-        
-        scope_hosts = [self.scope_table.item(i, 0).text() for i in range(self.scope_table.rowCount())]
-        
+
+        scope_hosts = [
+            self.scope_table.item(i, 0).text()
+            for i in range(self.scope_table.rowCount())
+        ]
+
         for i in range(self.tree.topLevelItemCount()):
             host_item = self.tree.topLevelItem(i)
             host = host_item.text(0)
-            
+
             # Host scope check
             host_visible = True
             if in_scope and host not in scope_hosts:
                 host_visible = False
-                
+
             host_item.setHidden(not host_visible)
-            if not host_visible: continue
-            
+            if not host_visible:
+                continue
+
             # Child checks
             any_child_visible = False
             for j in range(host_item.childCount()):
                 child = host_item.child(j)
                 child_visible = True
-                
-                if search_text and not child_matches_filter(host, child.text(0), child.text(1), search_text):
+
+                if search_text and not child_matches_filter(
+                    host, child.text(0), child.text(1), search_text
+                ):
                     child_visible = False
-                        
+
                 child.setHidden(not child_visible)
                 if child_visible:
                     any_child_visible = True
-                    
+
             if search_text and not any_child_visible:
                 host_item.setHidden(True)
-                
+
     def _filter_item(self, item, host):
         search_text = self.sitemap_search.text().lower()
         in_scope = self.in_scope_check.isChecked()
-        scope_hosts = [self.scope_table.item(i, 0).text() for i in range(self.scope_table.rowCount())]
-        
+        scope_hosts = [
+            self.scope_table.item(i, 0).text()
+            for i in range(self.scope_table.rowCount())
+        ]
+
         visible = True
-        if in_scope and host not in scope_hosts:
-            visible = False
-        elif search_text and not child_matches_filter(host, item.text(0), item.text(1), search_text):
+        if (
+            in_scope
+            and host not in scope_hosts
+            or search_text
+            and not child_matches_filter(host, item.text(0), item.text(1), search_text)
+        ):
             visible = False
         item.setHidden(not visible)
 
@@ -251,15 +288,15 @@ class TargetTab(QWidget):
         data = current.data(0, Qt.ItemDataRole.UserRole)
         if not data:
             return
-            
+
         self.recon_text.clear()
         self.req_text.clear()
         self.res_text.clear()
-        
+
         if data.get("type") == "host":
             paths = self.sitemap.get(data["host"], {})
             self.recon_text.setHtml(build_host_summary_html(data["host"], paths.keys()))
-            
+
             # Auto trigger recon if empty? Let user trigger it.
             existing = self.recon_engine.get_saved_recon(data["host"])
             if existing:
@@ -271,9 +308,11 @@ class TargetTab(QWidget):
 
     def _tree_context_menu(self, pos):
         item = self.tree.itemAt(pos)
-        if not item: return
+        if not item:
+            return
         data = item.data(0, Qt.ItemDataRole.UserRole)
-        if not data: return
+        if not data:
+            return
 
         menu = QMenu(self)
         if data.get("type") == "host":
@@ -290,7 +329,9 @@ class TargetTab(QWidget):
             del_act = menu.addAction(_("Delete Branch"))
             del_act.triggered.connect(lambda: self._delete_sitemap_item(item))
         else:
-            url = build_item_url(data.get('host', ''), data.get('path', '/'), data.get('scheme', 'http'))
+            url = build_item_url(
+                data.get("host", ""), data.get("path", "/"), data.get("scheme", "http")
+            )
             copy_url = menu.addAction(_("Copy URL"))
             copy_url.triggered.connect(lambda: QApplication.clipboard().setText(url))
             menu.addSeparator()
@@ -326,7 +367,7 @@ class TargetTab(QWidget):
         host = (host or "").strip()
         if not host:
             return
-        
+
         # Check if already in UI to prevent duplicates
         for i in range(self.scope_table.rowCount()):
             if self.scope_table.item(i, 0).text() == host:
@@ -343,32 +384,37 @@ class TargetTab(QWidget):
     def _add_scope_row(self, host, protocol, entry_id=None):
         row = self.scope_table.rowCount()
         self.scope_table.insertRow(row)
-        
+
         item_host = QTableWidgetItem(host)
         if entry_id is not None:
             item_host.setData(Qt.ItemDataRole.UserRole, entry_id)
         self.scope_table.setItem(row, 0, item_host)
-        
+
         self.scope_table.setItem(row, 1, QTableWidgetItem(protocol))
         remove_btn = QPushButton(_("Remove"))
         remove_btn.setObjectName("dangerBtn")
         remove_btn.clicked.connect(lambda _, b=remove_btn: self._remove_scope(b))
         self.scope_table.setCellWidget(row, 2, remove_btn)
-        
+
         recon_btn = QPushButton(_("Recon"))
         recon_btn.setObjectName("successBtn")
         recon_btn.clicked.connect(lambda _, h=host: self._start_recon(h))
         self.scope_table.setCellWidget(row, 3, recon_btn)
 
     def _start_recon(self, host):
-        self._prepend_html(self.recon_text, f"<hr><b>Starting recon for {host}...</b><br>")
+        self._prepend_html(
+            self.recon_text, f"<hr><b>Starting recon for {host}...</b><br>"
+        )
         self.tabs.setCurrentIndex(0)
         self.recon_engine.run_recon(host)
-        
+
     def _start_crawl(self, host):
-        self._prepend_html(self.crawl_text, f"<hr><b style='color:#ff7b00'>Starting crawler for {host}...</b><br>")
+        self._prepend_html(
+            self.crawl_text,
+            f"<hr><b style='color:#ff7b00'>Starting crawler for {host}...</b><br>",
+        )
         self.tabs.setCurrentWidget(self.crawl_text)
-        
+
         self.crawler_worker = CrawlerWorker(host)
         self.crawler_worker.signals.log.connect(self._on_crawl_log)
         self.crawler_worker.signals.discovered.connect(self._on_crawl_discovered)
@@ -376,15 +422,18 @@ class TargetTab(QWidget):
         self.crawler_worker.start()
 
     def _on_crawl_log(self, msg):
-        escaped_msg = msg.replace('<', '&lt;').replace('>', '&gt;')
+        escaped_msg = msg.replace("<", "&lt;").replace(">", "&gt;")
         self._prepend_html(self.crawl_text, f"<div>{escaped_msg}</div>")
 
     def _on_crawl_discovered(self, entry_data):
         self.add_to_sitemap(entry_data)
 
     def _on_crawl_finished(self, count):
-        self._prepend_html(self.crawl_text, f"<hr><b style='color:#3fb950'>Crawler finished. Discovered {count} paths.</b><br>")
-        
+        self._prepend_html(
+            self.crawl_text,
+            f"<hr><b style='color:#3fb950'>Crawler finished. Discovered {count} paths.</b><br>",
+        )
+
     def _display_recon(self, existing):
         html = "<hr><h3>Domain Recon Info</h3>"
         for info_type, content in existing:
@@ -392,10 +441,14 @@ class TargetTab(QWidget):
         self.recon_text.append(html)
 
     def _on_recon_info(self, host, info_type, content):
-        self._prepend_html(self.recon_text, build_recon_section_html(info_type, content))
-        
+        self._prepend_html(
+            self.recon_text, build_recon_section_html(info_type, content)
+        )
+
     def _on_recon_error(self, host, error_msg):
-        self._prepend_html(self.recon_text, f"<br><b style='color:#f85149'>[ERROR]</b> {error_msg}<br>")
+        self._prepend_html(
+            self.recon_text, f"<br><b style='color:#f85149'>[ERROR]</b> {error_msg}<br>"
+        )
 
     def _remove_scope(self, btn):
         for i in range(self.scope_table.rowCount()):

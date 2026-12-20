@@ -11,33 +11,41 @@ Automated payload injection with advanced payload management.
 """
 
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QTextEdit,
-    QLabel, QPushButton, QTableWidget, QTableWidgetItem,
-    QHeaderView, QProgressBar, QSpinBox, QFileDialog, QGroupBox,
-    QComboBox, QTabWidget, QLineEdit, QCheckBox, QMenu,
-    QMessageBox, QInputDialog, QGridLayout, QFrame, QToolButton,
-    QDialog, QDialogButtonBox, QFormLayout, QListWidget, QListWidgetItem
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QSplitter,
+    QTextEdit,
+    QLabel,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
+    QProgressBar,
+    QSpinBox,
+    QFileDialog,
+    QGroupBox,
+    QComboBox,
+    QTabWidget,
+    QLineEdit,
+    QCheckBox,
+    QMenu,
+    QMessageBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
 )
-from PyQt6.QtCore import Qt, pyqtSignal, QSize, QTimer
-from PyQt6.QtGui import QColor, QAction, QFont, QBrush
+from PyQt6.QtCore import Qt, pyqtSignal, QTimer
+from PyQt6.QtGui import QColor, QAction
 
 from core.intruder_engine import IntruderWorker
-from core.intruder_payload_manager import (
-    PayloadManager, PayloadSet, CustomVariable,
-    WORDLIST_DIR, WORDLIST_REGISTRY
-)
-from core.intruder_processors import (
-    PayloadProcessor, RawProcessor, get_processor_by_name
-)
+from core.intruder_payload_manager import PayloadManager, WORDLIST_DIR
+from core.intruder_processors import RawProcessor
 from core.i18n import _
 from ui.intruder_payload_widgets import (
     SmartWordlistDialog,
-    PayloadProcessorWidget,
-    PrefixSuffixWidget,
     CustomVariableListWidget,
-    CustomVariableDialog,
     PayloadSetPanel,
-    WORDLIST_DIR as WIDGET_WORDLIST_DIR
 )
 
 import os
@@ -51,8 +59,10 @@ from collections import Counter
 # Results Filter Widget
 # ─────────────────────────────────────────────────────────
 
+
 class ResultsFilterWidget(QWidget):
     """Filter bar for results table."""
+
     filter_changed = pyqtSignal()
 
     def __init__(self, parent=None):
@@ -117,6 +127,7 @@ class ResultsFilterWidget(QWidget):
         intruder_tab = None
         for child in parent.findChildren(QWidget):
             from ui.intruder_tab import IntruderTab
+
             if isinstance(child, IntruderTab):
                 intruder_tab = child
                 break
@@ -124,15 +135,17 @@ class ResultsFilterWidget(QWidget):
         if not intruder_tab:
             return
 
-        path, _filter  = QFileDialog.getSaveFileName(
-            self, _("Export Results"), "intruder_results.csv",
-            _("CSV Files (*.csv);;All Files (*)")
+        path, _filter = QFileDialog.getSaveFileName(
+            self,
+            _("Export Results"),
+            "intruder_results.csv",
+            _("CSV Files (*.csv);;All Files (*)"),
         )
         if not path:
             return
 
         try:
-            with open(path, 'w', encoding='utf-8') as f:
+            with open(path, "w", encoding="utf-8") as f:
                 f.write("#,Payload,Status,Length,Time(ms),Error\n")
                 for row in range(intruder_tab.results_table.rowCount()):
                     items = []
@@ -140,7 +153,9 @@ class ResultsFilterWidget(QWidget):
                         item = intruder_tab.results_table.item(row, col)
                         items.append(item.text() if item else "")
                     f.write(",".join(f'"{i}"' for i in items) + "\n")
-            QMessageBox.information(self, _("Export"), _("Results exported to {path}").format(path=path))
+            QMessageBox.information(
+                self, _("Export"), _("Results exported to {path}").format(path=path)
+            )
         except Exception as e:
             QMessageBox.warning(self, _("Export Error"), str(e))
 
@@ -150,6 +165,7 @@ class ResultsFilterWidget(QWidget):
             return
         for child in parent.findChildren(QWidget):
             from ui.intruder_tab import IntruderTab
+
             if isinstance(child, IntruderTab):
                 child.results_table.setRowCount(0)
                 break
@@ -158,6 +174,7 @@ class ResultsFilterWidget(QWidget):
 # ─────────────────────────────────────────────────────────
 # Attack Configuration Dialog
 # ─────────────────────────────────────────────────────────
+
 
 class AttackConfigDialog(QDialog):
     """Dialog for configuring attack-level settings."""
@@ -212,30 +229,37 @@ class AttackConfigDialog(QDialog):
         layout.addWidget(buttons)
 
     def _save_config(self):
-        path, _filter  = QFileDialog.getSaveFileName(
-            self, _("Save Intruder Config"), "intruder_config.json",
-            _("JSON Files (*.json);;All Files (*)")
+        path, _filter = QFileDialog.getSaveFileName(
+            self,
+            _("Save Intruder Config"),
+            "intruder_config.json",
+            _("JSON Files (*.json);;All Files (*)"),
         )
         if path:
             data = self.payload_manager.to_dict()
             data["thread_count"] = self.thread_count.value()
             data["timeout"] = self.timeout.value()
             try:
-                with open(path, 'w', encoding='utf-8') as f:
+                with open(path, "w", encoding="utf-8") as f:
                     json.dump(data, f, indent=2)
-                QMessageBox.information(self, _("Config Saved"),
-                    _("Configuration saved to {path}").format(path=path))
+                QMessageBox.information(
+                    self,
+                    _("Config Saved"),
+                    _("Configuration saved to {path}").format(path=path),
+                )
             except Exception as e:
                 QMessageBox.warning(self, _("Error"), str(e))
 
     def _load_config(self):
-        path, _filter  = QFileDialog.getOpenFileName(
-            self, _("Load Intruder Config"), "intruder_config.json",
-            _("JSON Files (*.json);;All Files (*)")
+        path, _filter = QFileDialog.getOpenFileName(
+            self,
+            _("Load Intruder Config"),
+            "intruder_config.json",
+            _("JSON Files (*.json);;All Files (*)"),
         )
         if path:
             try:
-                with open(path, 'r', encoding='utf-8') as f:
+                with open(path, "r", encoding="utf-8") as f:
                     data = json.load(f)
                 self.payload_manager.from_dict(data)
                 self.var_widget.refresh()
@@ -244,8 +268,11 @@ class AttackConfigDialog(QDialog):
                     self.thread_count.setValue(data["thread_count"])
                 if "timeout" in data:
                     self.timeout.setValue(data["timeout"])
-                QMessageBox.information(self, _("Config Loaded"),
-                    _("Configuration loaded from {path}").format(path=path))
+                QMessageBox.information(
+                    self,
+                    _("Config Loaded"),
+                    _("Configuration loaded from {path}").format(path=path),
+                )
             except Exception as e:
                 QMessageBox.warning(self, _("Error Loading Config"), str(e))
 
@@ -260,6 +287,7 @@ class AttackConfigDialog(QDialog):
 # MAIN INTRUDER TAB
 # ─────────────────────────────────────────────────────────
 
+
 class IntruderTab(QWidget):
     """Intruder tab - automated payload fuzzing with advanced payload management."""
 
@@ -268,9 +296,11 @@ class IntruderTab(QWidget):
         self.worker = None
         self.payload_manager = PayloadManager()
         self.current_set_editors = {}  # set_id -> PayloadSetPanel
-        self.all_results = []          # Store all results for filtering
-        self._auto_config_path = os.path.join(WORDLIST_DIR, "..", "intruder_auto_config.json")
-        self._last_request_hash = ""   # Track request changes to avoid re-applying
+        self.all_results = []  # Store all results for filtering
+        self._auto_config_path = os.path.join(
+            WORDLIST_DIR, "..", "intruder_auto_config.json"
+        )
+        self._last_request_hash = ""  # Track request changes to avoid re-applying
         self._init_ui()
         self._auto_load_config()
         # Auto-apply smart wordlists after UI is ready
@@ -339,7 +369,9 @@ class IntruderTab(QWidget):
         attack_layout = QHBoxLayout()
         attack_layout.addWidget(QLabel(_("Attack Type:")))
         self.attack_type_combo = QComboBox()
-        self.attack_type_combo.addItems(["Sniper", "Battering Ram", "Pitchfork", "Cluster Bomb"])
+        self.attack_type_combo.addItems(
+            ["Sniper", "Battering Ram", "Pitchfork", "Cluster Bomb"]
+        )
         self.attack_type_combo.currentTextChanged.connect(self._on_attack_type_changed)
         attack_layout.addWidget(self.attack_type_combo)
         attack_layout.addStretch()
@@ -428,11 +460,12 @@ class IntruderTab(QWidget):
 
         # Results table with more columns
         self.results_table = QTableWidget(0, 6)
-        self.results_table.setHorizontalHeaderLabels([
-            "#", _("Payload"), _("Status"), _("Length"),
-            _("Time (ms)"), _("Error")
-        ])
-        self.results_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.results_table.setHorizontalHeaderLabels(
+            ["#", _("Payload"), _("Status"), _("Length"), _("Time (ms)"), _("Error")]
+        )
+        self.results_table.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Stretch
+        )
         self.results_table.setAlternatingRowColors(True)
         self.results_table.verticalHeader().setVisible(False)
         self.results_table.setSortingEnabled(True)
@@ -440,7 +473,9 @@ class IntruderTab(QWidget):
             QTableWidget.SelectionBehavior.SelectRows
         )
         self.results_table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.results_table.customContextMenuRequested.connect(self._results_context_menu)
+        self.results_table.customContextMenuRequested.connect(
+            self._results_context_menu
+        )
 
         results_layout.addWidget(self.results_table)
         main_splitter.addWidget(results_group)
@@ -479,7 +514,9 @@ class IntruderTab(QWidget):
             if suggestions:
                 # Top suggestion only (most relevant)
                 top_category = suggestions[0]
-                files = self.payload_manager.get_wordlist_files_for_category(top_category)
+                files = self.payload_manager.get_wordlist_files_for_category(
+                    top_category
+                )
                 if files:
                     for set_id, editor in self.current_set_editors.items():
                         for f in files:
@@ -503,7 +540,7 @@ class IntruderTab(QWidget):
             data["throttle_ms"] = self.throttle_spin.value()
             config_path = os.path.abspath(self._auto_config_path)
             os.makedirs(os.path.dirname(config_path), exist_ok=True)
-            with open(config_path, 'w', encoding='utf-8') as f:
+            with open(config_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
         except Exception:
             pass  # Silently fail - auto-save is best-effort
@@ -514,7 +551,7 @@ class IntruderTab(QWidget):
         if not os.path.exists(config_path):
             return
         try:
-            with open(config_path, 'r', encoding='utf-8') as f:
+            with open(config_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             # Load payload sets and custom variables
             if "payload_sets" in data or "custom_variables" in data:
@@ -545,9 +582,7 @@ class IntruderTab(QWidget):
     def _smart_wordlist_for_request(self):
         """Open smart wordlist selection for the request, applying to all sets."""
         dialog = SmartWordlistDialog(
-            self.payload_manager,
-            request_text=self.req_text.toPlainText(),
-            parent=self
+            self.payload_manager, request_text=self.req_text.toPlainText(), parent=self
         )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             files = dialog.get_selected_files()
@@ -600,7 +635,7 @@ class IntruderTab(QWidget):
         """Add a new payload position set."""
         # Count injection markers to determine max sets needed
         req = self.req_text.toPlainText()
-        pattern = re.compile(r'§(.*?)§')
+        pattern = re.compile(r"§(.*?)§")
         matches_count = len(list(pattern.finditer(req)))
         if matches_count == 0 and "§" in req:
             matches_count = 1
@@ -639,7 +674,7 @@ class IntruderTab(QWidget):
     def _on_attack_type_changed(self, text):
         """When attack type changes, ensure correct number of payload sets."""
         req = self.req_text.toPlainText()
-        pattern = re.compile(r'§(.*?)§')
+        pattern = re.compile(r"§(.*?)§")
         count = len(list(pattern.finditer(req)))
         if count == 0 and "§" in req:
             count = 1
@@ -727,12 +762,15 @@ class IntruderTab(QWidget):
             return
 
         # Check injection points
-        pattern = re.compile(r'§(.*?)§')
+        pattern = re.compile(r"§(.*?)§")
         matches = list(pattern.finditer(raw))
         if not matches and "§" not in raw:
             QMessageBox.warning(
-                self, _("Error"),
-                _("No § injection markers found. Place § markers where payloads should be injected.")
+                self,
+                _("Error"),
+                _(
+                    "No § injection markers found. Place § markers where payloads should be injected."
+                ),
             )
             return
 
@@ -768,8 +806,7 @@ class IntruderTab(QWidget):
             for i, ps in enumerate(payloads_list):
                 if not ps:
                     QMessageBox.warning(
-                        self, _("Error"),
-                        _("Payload Set {n} is empty.").format(n=i + 1)
+                        self, _("Error"), _("Payload Set {n} is empty.").format(n=i + 1)
                     )
                     return
 
@@ -795,16 +832,15 @@ class IntruderTab(QWidget):
         self.progress_bar.setMaximum(total)
         self.start_btn.setEnabled(False)
         self.stop_btn.setEnabled(True)
-        self.payload_count.setText(
-            _("Running {count} requests...").format(count=total)
-        )
+        self.payload_count.setText(_("Running {count} requests...").format(count=total))
 
         # Create and start worker
         self.worker = IntruderWorker(
-            raw, payloads_list,
+            raw,
+            payloads_list,
             attack_type=attack_type,
             marker="§",
-            processors=processors
+            processors=processors,
         )
         self.worker.throttle_ms = self.throttle_spin.value()
         self.worker.signals.result.connect(self._on_result)
@@ -879,7 +915,9 @@ class IntruderTab(QWidget):
         self.results_table.setItem(row, 5, error_item)
 
         # Highlight row if interesting (not 200, not error-0)
-        if self.results_filter.highlight_check.isChecked() and data.get("status_code", 0) not in [200, 0]:
+        if self.results_filter.highlight_check.isChecked() and data.get(
+            "status_code", 0
+        ) not in [200, 0]:
             for col in range(self.results_table.columnCount()):
                 item = self.results_table.item(row, col)
                 if item:
@@ -899,8 +937,7 @@ class IntruderTab(QWidget):
         count = len(self.all_results)
         # Count interesting results
         interesting = sum(
-            1 for r in self.all_results
-            if r.get("status_code", 0) not in [200, 0]
+            1 for r in self.all_results if r.get("status_code", 0) not in [200, 0]
         )
         self.payload_count.setText(
             _("Completed - {total} results ({interesting} interesting)").format(
@@ -964,9 +1001,7 @@ class IntruderTab(QWidget):
         count = self.results_table.rowCount()
         total = len(self.all_results)
         self.progress_bar.setFormat(
-            _("{filtered} / {total} results shown").format(
-                filtered=count, total=total
-            )
+            _("{filtered} / {total} results shown").format(filtered=count, total=total)
         )
 
     # ── Results Context Menu ──
@@ -1007,11 +1042,15 @@ class IntruderTab(QWidget):
         if not selected:
             return
         row = selected[0].row()
-        payload = self.results_table.item(row, 1).text() if self.results_table.item(row, 1) else ""
+        payload = (
+            self.results_table.item(row, 1).text()
+            if self.results_table.item(row, 1)
+            else ""
+        )
 
         # Find main window and repeater tab
         main_window = self.window()
-        if main_window and hasattr(main_window, 'send_to_repeater'):
+        if main_window and hasattr(main_window, "send_to_repeater"):
             original = self.req_text.toPlainText()
             # Replace § markers with the actual payload for this position
             modified = original.replace("§", payload)
@@ -1023,9 +1062,14 @@ class IntruderTab(QWidget):
         if not selected:
             return
         row = selected[0].row()
-        payload = self.results_table.item(row, 1).text() if self.results_table.item(row, 1) else ""
+        payload = (
+            self.results_table.item(row, 1).text()
+            if self.results_table.item(row, 1)
+            else ""
+        )
         if payload:
             from PyQt6.QtWidgets import QApplication
+
             QApplication.clipboard().setText(payload)
 
     def _show_status_summary(self):

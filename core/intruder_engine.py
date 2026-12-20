@@ -11,8 +11,7 @@ import re
 import itertools
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from PyQt6.QtCore import QObject, pyqtSignal, QThread
-from core.intruder_payload_manager import PayloadManager, PayloadSet
-from core.intruder_processors import PayloadProcessor, RawProcessor, CompositeProcessor
+from core.intruder_processors import RawProcessor
 from core.logging_utils import get_logger
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -30,8 +29,15 @@ class IntruderSignals(QObject):
 class IntruderWorker(QThread):
     """Background worker for running multi-directional intruder attacks."""
 
-    def __init__(self, raw_request, payloads_list, attack_type="Sniper", marker="§",
-                 processors: list = None, parent=None):
+    def __init__(
+        self,
+        raw_request,
+        payloads_list,
+        attack_type="Sniper",
+        marker="§",
+        processors: list = None,
+        parent=None,
+    ):
         """
         Args:
             raw_request: Raw HTTP request template with § markers
@@ -66,7 +72,7 @@ class IntruderWorker(QThread):
 
     def _generate_requests(self):
         """Generate all (display_payload, modified_request) tuples."""
-        pattern = re.compile(r'§(.*?)§')
+        pattern = re.compile(r"§(.*?)§")
         matches = list(pattern.finditer(self.raw_request))
 
         if not matches:
@@ -76,7 +82,9 @@ class IntruderWorker(QThread):
                 payloads = self.payloads_list[0] if self.payloads_list else []
                 for p in payloads:
                     processed = self._process_payload(p, 0)
-                    reqs.append((processed, self.raw_request.replace("§", processed, 1)))
+                    reqs.append(
+                        (processed, self.raw_request.replace("§", processed, 1))
+                    )
                 return reqs
             return []
 
@@ -150,7 +158,7 @@ class IntruderWorker(QThread):
 
     def _send_request(self, payload_display, modified_request):
         try:
-            lines = modified_request.strip().split('\n')
+            lines = modified_request.strip().split("\n")
             first_parts = lines[0].strip().split()
             method = first_parts[0].upper()
             url = first_parts[1]
@@ -159,38 +167,46 @@ class IntruderWorker(QThread):
             body_lines = []
             header_end = False
             for line in lines[1:]:
-                line = line.rstrip('\r')
+                line = line.rstrip("\r")
                 if line == "" and not header_end:
                     header_end = True
                     continue
                 if header_end:
                     body_lines.append(line)
-                elif ':' in line:
-                    k, v = line.split(':', 1)
+                elif ":" in line:
+                    k, v = line.split(":", 1)
                     headers[k.strip()] = v.strip()
-            body = '\n'.join(body_lines)
+            body = "\n".join(body_lines)
 
-            if not url.startswith(('http://', 'https://')):
-                host = headers.get('Host', '')
-                scheme = 'https' if '443' in host else 'http'
+            if not url.startswith(("http://", "https://")):
+                host = headers.get("Host", "")
+                scheme = "https" if "443" in host else "http"
                 url = f"{scheme}://{host}{url}"
 
             from core.session_engine import SessionEngine
-            method, url, headers, body = SessionEngine.get_instance().process_requests_args(method, url, headers, body)
+
+            method, url, headers, body = (
+                SessionEngine.get_instance().process_requests_args(
+                    method, url, headers, body
+                )
+            )
 
             # Recalculate content-length natively by requests
-            h = {k: v for k, v in headers.items() if k.lower() != 'content-length'}
+            h = {k: v for k, v in headers.items() if k.lower() != "content-length"}
 
             start = time.time()
             resp = requests.request(
-                method=method, url=url, headers=h,
+                method=method,
+                url=url,
+                headers=h,
                 data=body if body else None,
-                timeout=self.timeout, verify=False,
-                allow_redirects=False
+                timeout=self.timeout,
+                verify=False,
+                allow_redirects=False,
             )
             elapsed = int((time.time() - start) * 1000)
 
-            headers_str = '\n'.join(f"{k}: {v}" for k, v in resp.headers.items())
+            headers_str = "\n".join(f"{k}: {v}" for k, v in resp.headers.items())
             SessionEngine.get_instance().process_response(resp.text, headers_str)
 
             return {
@@ -198,7 +214,7 @@ class IntruderWorker(QThread):
                 "status_code": resp.status_code,
                 "length": len(resp.content),
                 "elapsed_ms": elapsed,
-                "error": ""
+                "error": "",
             }
         except Exception as e:
             return {
@@ -206,7 +222,7 @@ class IntruderWorker(QThread):
                 "status_code": 0,
                 "length": 0,
                 "elapsed_ms": 0,
-                "error": str(e)
+                "error": str(e),
             }
 
     def run(self):

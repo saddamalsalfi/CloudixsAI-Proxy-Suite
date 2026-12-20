@@ -5,30 +5,45 @@ Enhanced with: syntax highlighting, request history, response formatting,
 progress indicators, keyboard shortcuts, professional dark theme.
 """
 
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QTextEdit,
-    QLabel, QPushButton, QCheckBox, QSpinBox, QTabWidget,
-    QFrame, QListWidget, QListWidgetItem, QMenu,
-    QMessageBox, QApplication, QComboBox
-)
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
-from PyQt6.QtGui import QAction, QColor, QKeySequence
-from core.repeater_engine import RepeaterEngine
-from core.i18n import _
-from ui.scanner_theme import ScannerTheme
-from ui.repeater_highlighter import HttpHighlighter
-from ui.scanner_widgets import separator, separator_vertical
-
 import json
 import time
 
+from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtGui import QAction, QColor, QKeySequence
+from PyQt6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QSplitter,
+    QTabWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.i18n import _
+from core.repeater_engine import RepeaterEngine
+from ui.repeater_highlighter import HttpHighlighter
+from ui.scanner_theme import ScannerTheme
+from ui.scanner_widgets import separator_vertical
 
 # ─────────────────────────────────────────────────────────
 # Repeater Worker (Background Thread)
 # ─────────────────────────────────────────────────────────
 
+
 class RepeaterWorker(QThread):
     """Background worker to avoid UI freeze during requests."""
+
     finished = pyqtSignal(dict)
 
     def __init__(self, engine, raw_request, parent=None):
@@ -45,16 +60,17 @@ class RepeaterWorker(QThread):
 # Response Formatting Utilities
 # ─────────────────────────────────────────────────────────
 
+
 def _prettify_json(text):
     """Try to format JSON text with indentation."""
     try:
         # Find JSON in the response body (after headers)
-        parts = text.split('\n\n', 1)
+        parts = text.split("\n\n", 1)
         if len(parts) == 2:
             headers, body = parts
             parsed = json.loads(body)
             formatted = json.dumps(parsed, indent=2, ensure_ascii=False)
-            return headers + '\n\n' + formatted
+            return headers + "\n\n" + formatted
         else:
             parsed = json.loads(text)
             return json.dumps(parsed, indent=2, ensure_ascii=False)
@@ -66,27 +82,29 @@ def _format_hex(text):
     """Convert text to hex dump view."""
     try:
         # Find body after headers
-        parts = text.split('\n\n', 1)
+        parts = text.split("\n\n", 1)
         if len(parts) == 2:
             headers = parts[0]
-            body = parts[1].encode('utf-8')
+            body = parts[1].encode("utf-8")
         else:
             headers = ""
-            body = text.encode('utf-8')
+            body = text.encode("utf-8")
 
         hex_lines = [f"  {headers}\n\n"] if headers else []
-        hex_lines.append("Offset   00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII\n")
+        hex_lines.append(
+            "Offset   00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  ASCII\n"
+        )
         hex_lines.append("-" * 80 + "\n")
 
         for i in range(0, len(body), 16):
-            chunk = body[i:i + 16]
+            chunk = body[i : i + 16]
             offset = f"{i:08X}  "
-            hex_str = ' '.join(f"{b:02X}" for b in chunk)
+            hex_str = " ".join(f"{b:02X}" for b in chunk)
             hex_str = hex_str.ljust(47)
-            ascii_str = ''.join(chr(b) if 32 <= b < 127 else '.' for b in chunk)
+            ascii_str = "".join(chr(b) if 32 <= b < 127 else "." for b in chunk)
             hex_lines.append(f"{offset}{hex_str}  {ascii_str}\n")
 
-        return ''.join(hex_lines)
+        return "".join(hex_lines)
     except Exception:
         return text
 
@@ -95,8 +113,10 @@ def _format_hex(text):
 # Request History Widget
 # ─────────────────────────────────────────────────────────
 
+
 class RequestHistoryWidget(QWidget):
     """Side panel showing sent request history."""
+
     request_selected = pyqtSignal(str, object)  # raw_request, result_data
 
     def __init__(self, parent=None):
@@ -112,15 +132,19 @@ class RequestHistoryWidget(QWidget):
         header = QHBoxLayout()
         header.setSpacing(4)
         icon = QLabel("📜")
-        icon.setStyleSheet(f"font-size: 14px;")
+        icon.setStyleSheet("font-size: 14px;")
         header.addWidget(icon)
         lbl = QLabel(_("History"))
-        lbl.setStyleSheet(f"font-weight: bold; color: {ScannerTheme.TEXT_PRIMARY}; font-size: 13px;")
+        lbl.setStyleSheet(
+            f"font-weight: bold; color: {ScannerTheme.TEXT_PRIMARY}; font-size: 13px;"
+        )
         header.addWidget(lbl)
         header.addStretch()
 
         self.count_label = QLabel("0")
-        self.count_label.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;")
+        self.count_label.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;"
+        )
         header.addWidget(self.count_label)
 
         clear_btn = QPushButton("✕")
@@ -184,7 +208,7 @@ class RequestHistoryWidget(QWidget):
         if result_data and result_data.get("success"):
             status = f" [{result_data.get('status_code', '?')}]"
             # Extract method and URL from request
-            first_line = request_text.strip().split('\n')[0] if request_text else ""
+            first_line = request_text.strip().split("\n")[0] if request_text else ""
             parts = first_line.split()
             if len(parts) >= 2:
                 method = parts[0]
@@ -289,6 +313,7 @@ class RequestHistoryWidget(QWidget):
 # Repeater Tab (Main Container)
 # ─────────────────────────────────────────────────────────
 
+
 class RepeaterTab(QWidget):
     """Repeater tab - send and modify HTTP requests."""
 
@@ -334,7 +359,9 @@ class RepeaterTab(QWidget):
         title_layout.addWidget(title)
 
         subtitle = QLabel(_("Manually craft and resend HTTP requests"))
-        subtitle.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;")
+        subtitle.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;"
+        )
         title_layout.addWidget(subtitle)
 
         title_layout.addStretch()
@@ -464,13 +491,16 @@ class RepeaterTab(QWidget):
 # Repeater Sub-Tab (Individual Request/Response Panel)
 # ─────────────────────────────────────────────────────────
 
+
 class RepeaterSubTab(QWidget):
     """Individual repeater request/response panel with enhanced UI."""
 
     def __init__(self, engine, raw_request=None, parent=None, parent_tab=None):
         super().__init__(parent)
         self.engine = engine
-        self.parent_tab = parent_tab  # Reference to RepeaterTab for global status updates
+        self.parent_tab = (
+            parent_tab  # Reference to RepeaterTab for global status updates
+        )
         self.worker = None
         self._current_result = None
         self._init_ui(raw_request)
@@ -578,7 +608,9 @@ class RepeaterSubTab(QWidget):
 
         # Timeout
         timeout_lbl = QLabel(_("Timeout:"))
-        timeout_lbl.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;")
+        timeout_lbl.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;"
+        )
         ctrl.addWidget(timeout_lbl)
         self.timeout_spin = QSpinBox()
         self.timeout_spin.setRange(1, 120)
@@ -604,7 +636,9 @@ class RepeaterSubTab(QWidget):
 
         # Response format selector
         format_lbl = QLabel(_("View:"))
-        format_lbl.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;")
+        format_lbl.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;"
+        )
         ctrl.addWidget(format_lbl)
 
         self.format_combo = QComboBox()
@@ -722,9 +756,9 @@ class RepeaterSubTab(QWidget):
                 color: {ScannerTheme.TEXT_PRIMARY};
             }}
         """)
-        paste_req_btn.clicked.connect(lambda: self.req_text.setPlainText(
-            QApplication.clipboard().text()
-        ))
+        paste_req_btn.clicked.connect(
+            lambda: self.req_text.setPlainText(QApplication.clipboard().text())
+        )
         req_header.addWidget(paste_req_btn)
 
         left_layout.addLayout(req_header)
@@ -824,7 +858,11 @@ class RepeaterSubTab(QWidget):
         # Response text editor (read-only with syntax highlighting)
         self.res_text = QTextEdit()
         self.res_text.setReadOnly(True)
-        self.res_text.setPlaceholderText(_("Response will appear here after sending...\n\nTip: Use Ctrl+Enter to send quickly"))
+        self.res_text.setPlaceholderText(
+            _(
+                "Response will appear here after sending...\n\nTip: Use Ctrl+Enter to send quickly"
+            )
+        )
         self.res_text.setStyleSheet(f"""
             QTextEdit {{
                 font-family: 'Cascadia Code', 'Consolas', monospace;
@@ -855,25 +893,33 @@ class RepeaterSubTab(QWidget):
         stats_layout.setSpacing(16)
 
         self.stat_status = QLabel("")
-        self.stat_status.setStyleSheet(f"color: {ScannerTheme.TEXT_PRIMARY}; font-weight: bold; font-size: 11px;")
+        self.stat_status.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_PRIMARY}; font-weight: bold; font-size: 11px;"
+        )
         stats_layout.addWidget(self.stat_status)
 
         stats_layout.addWidget(separator_vertical())
 
         self.stat_length = QLabel("")
-        self.stat_length.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;")
+        self.stat_length.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;"
+        )
         stats_layout.addWidget(self.stat_length)
 
         stats_layout.addWidget(separator_vertical())
 
         self.stat_time = QLabel("")
-        self.stat_time.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;")
+        self.stat_time.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;"
+        )
         stats_layout.addWidget(self.stat_time)
 
         stats_layout.addWidget(separator_vertical())
 
         self.stat_url = QLabel("")
-        self.stat_url.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;")
+        self.stat_url.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px;"
+        )
         stats_layout.addWidget(self.stat_url, 1)
 
         stats_layout.addStretch()
@@ -1022,7 +1068,9 @@ class RepeaterSubTab(QWidget):
                 status_color = ScannerTheme.HIGH
                 status_icon = "❌"
 
-            self.status_label.setText(f"{status_icon} {_('Status: {sc}').format(sc=sc)}")
+            self.status_label.setText(
+                f"{status_icon} {_('Status: {sc}').format(sc=sc)}"
+            )
             self.status_label.setStyleSheet(f"""
                 color: {status_color};
                 font-weight: bold;
@@ -1031,7 +1079,9 @@ class RepeaterSubTab(QWidget):
 
             # Update stats bar
             self.stat_status.setText(f"HTTP {sc}")
-            self.stat_status.setStyleSheet(f"color: {status_color}; font-weight: bold; font-size: 12px;")
+            self.stat_status.setStyleSheet(
+                f"color: {status_color}; font-weight: bold; font-size: 12px;"
+            )
             self.stat_length.setText(_("Length: {cl} bytes").format(cl=cl))
             self.stat_time.setText(_("Time: {ms} ms").format(ms=ms))
             self.stat_url.setText(f"{method} {url}")
@@ -1068,7 +1118,9 @@ class RepeaterSubTab(QWidget):
             """)
 
             self.stat_status.setText(_("Error"))
-            self.stat_status.setStyleSheet(f"color: {ScannerTheme.HIGH}; font-weight: bold; font-size: 12px;")
+            self.stat_status.setStyleSheet(
+                f"color: {ScannerTheme.HIGH}; font-weight: bold; font-size: 12px;"
+            )
             self.stat_length.setText("")
             self.stat_time.setText("")
             self.stat_url.setText("")
@@ -1115,7 +1167,7 @@ class RepeaterSubTab(QWidget):
     def _send_to_intruder(self):
         """Send the current request to the Intruder tab."""
         main_window = self.window()
-        if main_window and hasattr(main_window, 'send_to_intruder'):
+        if main_window and hasattr(main_window, "send_to_intruder"):
             raw = self.req_text.toPlainText().strip()
             main_window.send_to_intruder(raw)
 

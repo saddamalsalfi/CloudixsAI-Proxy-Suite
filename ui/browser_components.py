@@ -6,12 +6,12 @@ from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 from core.i18n import _
 
 try:
-    from PyQt6.QtWebEngineWidgets import QWebEngineView
     from PyQt6.QtWebEngineCore import (
         QWebEnginePage,
         QWebEngineProfile,
         QWebEngineSettings,
     )
+    from PyQt6.QtWebEngineWidgets import QWebEngineView
 
     WEBENGINE_AVAILABLE = True
 except ImportError:
@@ -89,12 +89,14 @@ class BrowserTabWidget(QWidget):
         layout.setSpacing(0)
 
         if not WEBENGINE_AVAILABLE:
-            error_label = QLabel(_(
-                "⚠️ Browser engine not available.\n\n"
-                "Install PyQt6-WebEngine:\n"
-                "pip install PyQt6-WebEngine\n\n"
-                "Then restart the application."
-            ))
+            error_label = QLabel(
+                _(
+                    "⚠️ Browser engine not available.\n\n"
+                    "Install PyQt6-WebEngine:\n"
+                    "pip install PyQt6-WebEngine\n\n"
+                    "Then restart the application."
+                )
+            )
             error_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             error_label.setStyleSheet("font-size: 16px; color: #f85149; padding: 40px;")
             layout.addWidget(error_label)
@@ -110,8 +112,12 @@ class BrowserTabWidget(QWidget):
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptEnabled, True)
         settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
         settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, True)
-        settings.setAttribute(QWebEngineSettings.WebAttribute.AllowRunningInsecureContent, True)
-        settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
+        settings.setAttribute(
+            QWebEngineSettings.WebAttribute.AllowRunningInsecureContent, True
+        )
+        settings.setAttribute(
+            QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True
+        )
 
         self.web_view.urlChanged.connect(self._on_url_changed)
         self.web_view.titleChanged.connect(self._on_title_changed)

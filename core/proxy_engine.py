@@ -11,8 +11,8 @@ from core.logging_utils import get_logger
 
 try:
     from mitmproxy import options as moptions
-    from mitmproxy import http
     from mitmproxy.tools.dump import DumpMaster
+
     MITMPROXY_AVAILABLE = True
 except ImportError:
     MITMPROXY_AVAILABLE = False
@@ -26,6 +26,7 @@ logger = get_logger("proxy_engine")
 
 class ProxySignals(QObject):
     """Qt signals for proxy events to communicate with UI thread."""
+
     new_request = pyqtSignal(dict)
     proxy_started = pyqtSignal(int)
     proxy_stopped = pyqtSignal()
@@ -52,37 +53,42 @@ class RequestInterceptor:
     def _is_whitelisted(self, flow):
         if not self.whitelist:
             return False
-            
+
         host = flow.request.host
         path = flow.request.path
         url = f"{host}{path}"
-        
+
         for rule_type, rule_val in self.whitelist:
             if rule_type == "Domain":
-                if host == rule_val: return True
+                if host == rule_val:
+                    return True
             elif rule_type == "Subdomain":
-                if host == rule_val or host.endswith("." + rule_val): return True
+                if host == rule_val or host.endswith("." + rule_val):
+                    return True
             elif rule_type == "Path":
-                if url.startswith(rule_val) or url == rule_val: return True
+                if url.startswith(rule_val) or url == rule_val:
+                    return True
             elif rule_type == "Extension":
-                if path.split("?")[0].endswith(rule_val): return True
+                if path.split("?")[0].endswith(rule_val):
+                    return True
         return False
 
     async def request(self, flow):
         """Called when a client request is intercepted before sending to server."""
         if self.intercept_enabled and not self._is_whitelisted(flow):
             SessionEngine.get_instance().process_flow_request(flow)
-            
+
             flow_id = id(flow)
             event = asyncio.Event()
             self.pending_intercepts[flow_id] = (flow, event)
-            
-            req_headers = "\n".join(f"{k}: {v}" for k, v in flow.request.headers.items())
+
+            req_headers = "\n".join(
+                f"{k}: {v}" for k, v in flow.request.headers.items()
+            )
             req_body = ""
             if flow.request.content:
-                try: req_body = flow.request.content.decode("utf-8", errors="replace")
-                except: req_body = "<binary data>"
-                
+                req_body = flow.request.content.decode("utf-8", errors="replace")
+
             flow_data = {
                 "id": flow_id,
                 "method": flow.request.method,
@@ -90,12 +96,12 @@ class RequestInterceptor:
                 "host": flow.request.host,
                 "path": flow.request.path,
                 "headers": req_headers,
-                "body": req_body
+                "body": req_body,
             }
-            
+
             self.signals.intercepted_request.emit(flow_data)
             await event.wait()
-            
+
             if flow_id in self.dropped_intercepts:
                 self.dropped_intercepts.remove(flow_id)
                 flow.kill()
@@ -107,52 +113,73 @@ class RequestInterceptor:
 
             # Decode response if it's compressed (removes content-encoding header)
             flow.response.decode(strict=False)
-            
+
             SessionEngine.get_instance().process_flow_response(flow)
 
-            req_headers = "\n".join(f"{k}: {v}" for k, v in flow.request.headers.items())
-            res_headers = "\n".join(f"{k}: {v}" for k, v in flow.response.headers.items())
+            req_headers = "\n".join(
+                f"{k}: {v}" for k, v in flow.request.headers.items()
+            )
+            res_headers = "\n".join(
+                f"{k}: {v}" for k, v in flow.response.headers.items()
+            )
 
             req_body = ""
             if flow.request.content:
-                try: req_body = flow.request.content.decode("utf-8", errors="replace")
-                except: req_body = "<binary data>"
+                req_body = flow.request.content.decode("utf-8", errors="replace")
 
             res_body = ""
             if flow.response.content:
-                try: res_body = flow.response.content.decode("utf-8", errors="replace")
-                except: res_body = "<binary data>"
+                res_body = flow.response.content.decode("utf-8", errors="replace")
 
             content_length = len(flow.response.content) if flow.response.content else 0
             mime_type = flow.response.headers.get("content-type", "")
 
             query_string = ""
             if flow.request.query:
-                query_string = "&".join(f"{k}={v}" for k, v in flow.request.query.items())
+                query_string = "&".join(
+                    f"{k}={v}" for k, v in flow.request.query.items()
+                )
 
             entry_id = self.db.add_proxy_entry(
-                method=flow.request.method, scheme=flow.request.scheme, host=flow.request.host,
-                port=flow.request.port, path=flow.request.path, query_string=query_string,
-                request_headers=req_headers, request_body=req_body, status_code=flow.response.status_code,
-                response_headers=res_headers, response_body=res_body, content_length=content_length,
-                mime_type=mime_type, is_intercepted=0
+                method=flow.request.method,
+                scheme=flow.request.scheme,
+                host=flow.request.host,
+                port=flow.request.port,
+                path=flow.request.path,
+                query_string=query_string,
+                request_headers=req_headers,
+                request_body=req_body,
+                status_code=flow.response.status_code,
+                response_headers=res_headers,
+                response_body=res_body,
+                content_length=content_length,
+                mime_type=mime_type,
+                is_intercepted=0,
             )
 
             entry_data = {
-                "id": entry_id, "method": flow.request.method, "scheme": flow.request.scheme,
-                "host": flow.request.host, "port": flow.request.port, "path": flow.request.path,
-                "status_code": flow.response.status_code, "content_length": content_length,
-                "mime_type": mime_type, "timestamp": datetime.now().strftime("%H:%M:%S"),
-                "request_headers": req_headers, "request_body": req_body,
-                "response_headers": res_headers, "response_body": res_body,
+                "id": entry_id,
+                "method": flow.request.method,
+                "scheme": flow.request.scheme,
+                "host": flow.request.host,
+                "port": flow.request.port,
+                "path": flow.request.path,
+                "status_code": flow.response.status_code,
+                "content_length": content_length,
+                "mime_type": mime_type,
+                "timestamp": datetime.now().strftime("%H:%M:%S"),
+                "request_headers": req_headers,
+                "request_body": req_body,
+                "response_headers": res_headers,
+                "response_body": res_body,
             }
             self.signals.new_request.emit(entry_data)
-            
+
             if self.intercept_responses_enabled and not self._is_whitelisted(flow):
                 flow_id = id(flow)
                 event = asyncio.Event()
                 self.pending_response_intercepts[flow_id] = (flow, event)
-                
+
                 res_data = {
                     "id": flow_id,
                     "method": flow.request.method,
@@ -163,11 +190,11 @@ class RequestInterceptor:
                     "request_body": req_body,
                     "status_code": flow.response.status_code,
                     "response_headers": res_headers,
-                    "response_body": res_body
+                    "response_body": res_body,
                 }
                 self.signals.intercepted_response.emit(res_data)
                 await event.wait()
-                
+
                 if flow_id in self.dropped_response_intercepts:
                     self.dropped_response_intercepts.remove(flow_id)
                     flow.kill()
@@ -216,7 +243,7 @@ class ProxyEngine:
         try:
             self._loop = asyncio.new_event_loop()
             asyncio.set_event_loop(self._loop)
-            
+
             # Suppress annoying Windows Proactor ConnectionResetError logs
             def handle_exception(loop, context):
                 exc = context.get("exception")
@@ -229,7 +256,7 @@ class ProxyEngine:
                     return
                 # Default behavior for other errors
                 loop.default_exception_handler(context)
-                
+
             self._loop.set_exception_handler(handle_exception)
             self._loop.run_until_complete(self._async_run_proxy())
         except OSError as e:
@@ -265,14 +292,18 @@ class ProxyEngine:
             ssl_insecure=ssl_insecure,
             upstream_cert=False,
             # Ignore strict TLS websocket ports to prevent 502/Handshake errors
-            ignore_hosts=["^.*:6002$"]
+            ignore_hosts=["^.*:6002$"],
         )
 
         self.master = DumpMaster(opts)
         interceptor = RequestInterceptor(self.signals, self.db)
         interceptor.whitelist = set(self.db.get_proxy_whitelist())
-        interceptor.intercept_enabled = self.db.get_setting("intercept_enabled", "True") == "True"
-        interceptor.intercept_responses_enabled = self.db.get_setting("intercept_responses_enabled", "False") == "True"
+        interceptor.intercept_enabled = (
+            self.db.get_setting("intercept_enabled", "True") == "True"
+        )
+        interceptor.intercept_responses_enabled = (
+            self.db.get_setting("intercept_responses_enabled", "False") == "True"
+        )
         self.master.addons.add(interceptor)
 
         self._running = True
@@ -301,7 +332,9 @@ class ProxyEngine:
                 if isinstance(addon, RequestInterceptor):
                     addon.intercept_enabled = enabled
                     if not enabled:
-                        for flow_id, (flow, event) in list(addon.pending_intercepts.items()):
+                        for flow_id, (flow, event) in list(
+                            addon.pending_intercepts.items()
+                        ):
                             event.set()
                         addon.pending_intercepts.clear()
                     break
@@ -314,7 +347,9 @@ class ProxyEngine:
                 if isinstance(addon, RequestInterceptor):
                     addon.intercept_responses_enabled = enabled
                     if not enabled:
-                        for flow_id, (flow, event) in list(addon.pending_response_intercepts.items()):
+                        for flow_id, (flow, event) in list(
+                            addon.pending_response_intercepts.items()
+                        ):
                             event.set()
                         addon.pending_response_intercepts.clear()
                     break
@@ -358,13 +393,20 @@ class ProxyEngine:
 
     def forward_intercept(self, flow_id, raw_request=None):
         """Forward a paused request, optionally with modified data."""
-        if not self._loop: return
-        self._loop.call_soon_threadsafe(self._forward_intercept_sync, flow_id, raw_request)
+        if not self._loop:
+            return
+        self._loop.call_soon_threadsafe(
+            self._forward_intercept_sync, flow_id, raw_request
+        )
 
     def _forward_intercept_sync(self, flow_id, raw_request):
-        addon = next((a for a in self.master.addons.chain if isinstance(a, RequestInterceptor)), None)
-        if not addon: return
-        
+        addon = next(
+            (a for a in self.master.addons.chain if isinstance(a, RequestInterceptor)),
+            None,
+        )
+        if not addon:
+            return
+
         if flow_id in addon.pending_intercepts:
             flow, event = addon.pending_intercepts.pop(flow_id)
             if raw_request is not None:
@@ -373,13 +415,18 @@ class ProxyEngine:
 
     def drop_intercept(self, flow_id):
         """Drop a paused request."""
-        if not self._loop: return
+        if not self._loop:
+            return
         self._loop.call_soon_threadsafe(self._drop_intercept_sync, flow_id)
 
     def _drop_intercept_sync(self, flow_id):
-        addon = next((a for a in self.master.addons.chain if isinstance(a, RequestInterceptor)), None)
-        if not addon: return
-        
+        addon = next(
+            (a for a in self.master.addons.chain if isinstance(a, RequestInterceptor)),
+            None,
+        )
+        if not addon:
+            return
+
         if flow_id in addon.pending_intercepts:
             flow, event = addon.pending_intercepts.pop(flow_id)
             addon.dropped_intercepts.add(flow_id)
@@ -392,7 +439,7 @@ class ProxyEngine:
             header_part = parts[0]
             body_part = parts[1] if len(parts) > 1 else ""
 
-            lines = header_part.split('\n')
+            lines = header_part.split("\n")
             first_line = lines[0].strip().split()
             if len(first_line) >= 2:
                 flow.request.method = first_line[0]
@@ -404,19 +451,26 @@ class ProxyEngine:
                     k, v = line.split(":", 1)
                     if k.strip().lower() != "content-length":
                         flow.request.headers[k.strip()] = v.strip()
-            
-            flow.request.content = body_part.encode('utf-8')
+
+            flow.request.content = body_part.encode("utf-8")
         except Exception as e:
             logger.warning("Error parsing raw request: %s", e)
 
     def forward_response_intercept(self, flow_id, raw_response=None):
-        if not self._loop: return
-        self._loop.call_soon_threadsafe(self._forward_response_intercept_sync, flow_id, raw_response)
+        if not self._loop:
+            return
+        self._loop.call_soon_threadsafe(
+            self._forward_response_intercept_sync, flow_id, raw_response
+        )
 
     def _forward_response_intercept_sync(self, flow_id, raw_response):
-        addon = next((a for a in self.master.addons.chain if isinstance(a, RequestInterceptor)), None)
-        if not addon: return
-        
+        addon = next(
+            (a for a in self.master.addons.chain if isinstance(a, RequestInterceptor)),
+            None,
+        )
+        if not addon:
+            return
+
         if flow_id in addon.pending_response_intercepts:
             flow, event = addon.pending_response_intercepts.pop(flow_id)
             if raw_response is not None:
@@ -424,13 +478,18 @@ class ProxyEngine:
             event.set()
 
     def drop_response_intercept(self, flow_id):
-        if not self._loop: return
+        if not self._loop:
+            return
         self._loop.call_soon_threadsafe(self._drop_response_intercept_sync, flow_id)
 
     def _drop_response_intercept_sync(self, flow_id):
-        addon = next((a for a in self.master.addons.chain if isinstance(a, RequestInterceptor)), None)
-        if not addon: return
-        
+        addon = next(
+            (a for a in self.master.addons.chain if isinstance(a, RequestInterceptor)),
+            None,
+        )
+        if not addon:
+            return
+
         if flow_id in addon.pending_response_intercepts:
             flow, event = addon.pending_response_intercepts.pop(flow_id)
             addon.dropped_response_intercepts.add(flow_id)
@@ -443,7 +502,7 @@ class ProxyEngine:
             header_part = parts[0]
             body_part = parts[1] if len(parts) > 1 else ""
 
-            lines = header_part.split('\n')
+            lines = header_part.split("\n")
             first_line = lines[0].strip().split()
             if len(first_line) >= 2:
                 flow.response.status_code = int(first_line[1])
@@ -456,7 +515,7 @@ class ProxyEngine:
                     # Strip encoding and length since we are replacing with raw utf-8 content
                     if k_lower not in ["content-encoding", "content-length"]:
                         flow.response.headers[k.strip()] = v.strip()
-            
-            flow.response.content = body_part.encode('utf-8')
+
+            flow.response.content = body_part.encode("utf-8")
         except Exception as e:
             logger.warning("Error parsing raw response: %s", e)

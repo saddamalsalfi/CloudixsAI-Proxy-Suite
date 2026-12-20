@@ -65,7 +65,9 @@ class DummyProxyEngine:
         self.whitelist.append((rule_type, rule_value))
 
     def remove_whitelist_rule(self, rule_type, rule_value):
-        self.whitelist = [rule for rule in self.whitelist if rule != (rule_type, rule_value)]
+        self.whitelist = [
+            rule for rule in self.whitelist if rule != (rule_type, rule_value)
+        ]
 
     def clear_whitelist(self):
         self.whitelist.clear()
@@ -83,8 +85,22 @@ class DummyProxyTab:
 
     def get_pending_intercepts_snapshot(self, limit=None):
         items = [
-            {"id": 101, "type": "request", "method": "GET", "host": "example.com", "path": "/login", "url": "https://example.com/login"},
-            {"id": 202, "type": "response", "method": "GET", "host": "example.com", "path": "/login", "url": "https://example.com/login"},
+            {
+                "id": 101,
+                "type": "request",
+                "method": "GET",
+                "host": "example.com",
+                "path": "/login",
+                "url": "https://example.com/login",
+            },
+            {
+                "id": 202,
+                "type": "response",
+                "method": "GET",
+                "host": "example.com",
+                "path": "/login",
+                "url": "https://example.com/login",
+            },
         ]
         return items[:limit] if limit else items
 
@@ -146,18 +162,24 @@ def test_ai_tool_executor_saves_tool_result(tmp_path):
     try:
         messages = []
         session_id = db.create_ai_session("test")
-        executor = AIToolExecutor(db, lambda role, content: messages.append((role, content)), lambda: DummyWindow())
+        executor = AIToolExecutor(
+            db,
+            lambda role, content: messages.append((role, content)),
+            lambda: DummyWindow(),
+        )
 
         tool_calls = [
             {
                 "id": "tool-1",
                 "function": {
                     "name": "perform_crypto_operation",
-                    "arguments": json.dumps({
-                        "operation": "encode",
-                        "format": "base64",
-                        "text": "cloudixsai_proxy",
-                    }),
+                    "arguments": json.dumps(
+                        {
+                            "operation": "encode",
+                            "format": "base64",
+                            "text": "cloudixsai_proxy",
+                        }
+                    ),
                 },
             }
         ]
@@ -203,18 +225,28 @@ def test_ai_tool_executor_controls_proxy_intercepts_and_status(tmp_path):
         assert status["pending_request_count"] == 1
         assert status["pending_response_count"] == 1
 
-        pending = json.loads(executor._handle_list_pending_proxy_intercepts({"limit": 1}))
+        pending = json.loads(
+            executor._handle_list_pending_proxy_intercepts({"limit": 1})
+        )
         assert pending[0]["id"] == 101
 
-        details = json.loads(executor._handle_inspect_pending_proxy_intercept({"flow_id": 101, "flow_type": "request"}))
+        details = json.loads(
+            executor._handle_inspect_pending_proxy_intercept(
+                {"flow_id": 101, "flow_type": "request"}
+            )
+        )
         assert details["url"] == "https://example.com/login"
         assert "GET /login HTTP/1.1" in details["request_raw"]
 
-        result = executor._handle_forward_pending_proxy_intercept({"flow_id": 101, "flow_type": "request", "edited_raw": "GET /x HTTP/1.1"})
+        result = executor._handle_forward_pending_proxy_intercept(
+            {"flow_id": 101, "flow_type": "request", "edited_raw": "GET /x HTTP/1.1"}
+        )
         assert "Forwarded" in result
         assert main_window.proxy_tab.forwarded == [(101, "request", "GET /x HTTP/1.1")]
 
-        result = executor._handle_drop_pending_proxy_intercept({"flow_id": 202, "flow_type": "response"})
+        result = executor._handle_drop_pending_proxy_intercept(
+            {"flow_id": 202, "flow_type": "response"}
+        )
         assert "Dropped" in result
         assert main_window.proxy_tab.dropped == [(202, "response")]
     finally:
@@ -238,17 +270,26 @@ def test_ai_tool_executor_opens_browser_and_sends_proxy_items_to_workspace(tmp_p
         main_window = DummyMainWindow()
         executor = AIToolExecutor(db, lambda role, content: None, lambda: main_window)
 
-        result = executor._handle_open_proxy_item_in_browser({"source": "history", "entry_id": entry_id})
+        result = executor._handle_open_proxy_item_in_browser(
+            {"source": "history", "entry_id": entry_id}
+        )
         assert "Opened https://example.com/dashboard" in result
         assert main_window.browser_opened is True
         assert main_window.browser_window.urls[-1] == "https://example.com/dashboard"
 
-        result = executor._handle_send_proxy_item_to_workspace({"destination": "repeater", "source": "history", "entry_id": entry_id})
+        result = executor._handle_send_proxy_item_to_workspace(
+            {"destination": "repeater", "source": "history", "entry_id": entry_id}
+        )
         assert "Repeater" in result
-        assert "GET https://example.com/dashboard HTTP/1.1" in main_window.repeater_tab.loaded
+        assert (
+            "GET https://example.com/dashboard HTTP/1.1"
+            in main_window.repeater_tab.loaded
+        )
         assert main_window.tabs.current_widget is main_window.repeater_tab
 
-        result = executor._handle_add_proxy_whitelist_rule({"rule_type": "Domain", "rule_value": "example.com"})
+        result = executor._handle_add_proxy_whitelist_rule(
+            {"rule_type": "Domain", "rule_value": "example.com"}
+        )
         assert "Added proxy whitelist rule" in result
         rules = json.loads(executor._handle_list_proxy_whitelist({}))
         assert rules == [{"rule_type": "Domain", "rule_value": "example.com"}]

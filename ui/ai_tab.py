@@ -4,9 +4,18 @@ Provides a chat interface and provider management.
 """
 
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QListWidget,
-    QTextBrowser, QTextEdit, QPushButton, QLabel, QComboBox,
-    QTabWidget, QListWidgetItem
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QSplitter,
+    QListWidget,
+    QTextBrowser,
+    QTextEdit,
+    QPushButton,
+    QLabel,
+    QComboBox,
+    QTabWidget,
+    QListWidgetItem,
 )
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QTextCursor
@@ -16,8 +25,10 @@ from ui.ai_settings_dialogs import AISettingsDialog
 from ui.ai_tool_executor import AIToolExecutor
 import markdown
 
+
 class AITab(QWidget):
     """Main AI Assistant Tab."""
+
     def __init__(self, db_manager, parent=None):
         super().__init__(parent)
         self.db = db_manager
@@ -68,7 +79,7 @@ class AITab(QWidget):
     def _init_ui(self):
         layout = QHBoxLayout(self)
         splitter = QSplitter(Qt.Orientation.Horizontal)
-        
+
         # --- Left Panel (History) ---
         left_widget = QWidget()
         left_layout = QVBoxLayout(left_widget)
@@ -122,7 +133,7 @@ class AITab(QWidget):
         """)
         new_chat_btn.clicked.connect(self._new_chat)
         chats_layout.addWidget(new_chat_btn)
-        
+
         self.session_list = QListWidget()
         self.session_list.setStyleSheet("""
             QListWidget {
@@ -150,7 +161,7 @@ class AITab(QWidget):
         """)
         self.session_list.currentRowChanged.connect(self._load_selected_session)
         chats_layout.addWidget(self.session_list)
-        
+
         secondary_btn_style = """
             QPushButton {
                 background-color: #21262d;
@@ -163,12 +174,12 @@ class AITab(QWidget):
             QPushButton:hover { background-color: #30363d; border-color: #8b949e; }
             QPushButton:pressed { background-color: #0d1117; }
         """
-        
+
         del_chat_btn = QPushButton(_("🗑️ Delete Chat"))
         del_chat_btn.setStyleSheet(secondary_btn_style)
         del_chat_btn.clicked.connect(self._delete_chat)
         chats_layout.addWidget(del_chat_btn)
-        
+
         settings_btn = QPushButton(_("⚙️ AI Providers Settings"))
         settings_btn.setStyleSheet(secondary_btn_style)
         settings_btn.clicked.connect(self._open_settings)
@@ -223,11 +234,15 @@ class AITab(QWidget):
             }
         """)
         self.preset_list.currentItemChanged.connect(self._on_prompt_preset_selected)
-        self.preset_list.itemDoubleClicked.connect(lambda _item: self._insert_selected_preset())
+        self.preset_list.itemDoubleClicked.connect(
+            lambda _item: self._insert_selected_preset()
+        )
         presets_layout.addWidget(self.preset_list)
 
         preview_label = QLabel(_("Preset Preview"))
-        preview_label.setStyleSheet("font-weight: bold; color: #8b949e; margin-top: 10px;")
+        preview_label.setStyleSheet(
+            "font-weight: bold; color: #8b949e; margin-top: 10px;"
+        )
         presets_layout.addWidget(preview_label)
 
         self.preset_preview = QTextBrowser()
@@ -269,13 +284,13 @@ class AITab(QWidget):
 
         self.left_tabs.addTab(presets_tab, _("Prompt Library"))
         left_layout.addWidget(self.left_tabs)
-        
+
         splitter.addWidget(left_widget)
-        
+
         # --- Right Panel (Chat) ---
         right_widget = QWidget()
         right_layout = QVBoxLayout(right_widget)
-        
+
         self.chat_display = QTextBrowser()
         self.chat_display.setOpenExternalLinks(True)
         self.chat_display.setStyleSheet("""
@@ -289,15 +304,15 @@ class AITab(QWidget):
             }
         """)
         right_layout.addWidget(self.chat_display)
-        
+
         input_container = QVBoxLayout()
-        
+
         # Model Selection
         model_layout = QHBoxLayout()
         lbl_model = QLabel(_("Active Model:"))
         lbl_model.setStyleSheet("color: #8b949e; font-weight: bold;")
         model_layout.addWidget(lbl_model)
-        
+
         self.cmb_model = QComboBox()
         self.cmb_model.setStyleSheet("""
             QComboBox {
@@ -324,11 +339,15 @@ class AITab(QWidget):
         model_layout.addWidget(self.cmb_model)
         model_layout.addStretch()
         input_container.addLayout(model_layout)
-        
+
         input_layout = QHBoxLayout()
         self.chat_input = QTextEdit()
         self.chat_input.setFixedHeight(80)
-        self.chat_input.setPlaceholderText(_("Ask CloudixsAI Assistant... (Press Enter to send, Shift+Enter for new line)"))
+        self.chat_input.setPlaceholderText(
+            _(
+                "Ask CloudixsAI Assistant... (Press Enter to send, Shift+Enter for new line)"
+            )
+        )
         self.chat_input.setStyleSheet("""
             QTextEdit {
                 background-color: #161b22;
@@ -344,7 +363,7 @@ class AITab(QWidget):
             }
         """)
         self.chat_input.installEventFilter(self)
-        
+
         self.send_btn = QPushButton(_("Send"))
         self.send_btn.setFixedHeight(80)
         self.send_btn.setStyleSheet("""
@@ -367,13 +386,13 @@ class AITab(QWidget):
             }
         """)
         self.send_btn.clicked.connect(self._send_message)
-        
+
         input_layout.addWidget(self.chat_input)
         input_layout.addWidget(self.send_btn)
-        
+
         input_container.addLayout(input_layout)
         right_layout.addLayout(input_container)
-        
+
         splitter.addWidget(right_widget)
         splitter.setSizes([340, 900])
         layout.addWidget(splitter)
@@ -386,10 +405,20 @@ class AITab(QWidget):
 
     def _load_prompt_presets(self):
         language_code = self.db.get_setting("language", "en")
-        module_name = self.preset_module_filter.currentData() if hasattr(self, "preset_module_filter") else ""
-        preset_kind = self.preset_kind_filter.currentData() if hasattr(self, "preset_kind_filter") else ""
+        module_name = (
+            self.preset_module_filter.currentData()
+            if hasattr(self, "preset_module_filter")
+            else ""
+        )
+        preset_kind = (
+            self.preset_kind_filter.currentData()
+            if hasattr(self, "preset_kind_filter")
+            else ""
+        )
         selected_key = None
-        selected_item = self.preset_list.currentItem() if hasattr(self, "preset_list") else None
+        selected_item = (
+            self.preset_list.currentItem() if hasattr(self, "preset_list") else None
+        )
         if selected_item:
             preset = selected_item.data(Qt.ItemDataRole.UserRole)
             if preset:
@@ -410,7 +439,9 @@ class AITab(QWidget):
             icon = "⚡" if preset["preset_kind"] == "command" else "📝"
             item = QListWidgetItem(f"{icon} {preset['display_title']}")
             item.setData(Qt.ItemDataRole.UserRole, preset)
-            item.setToolTip(", ".join(preset["tags"]) if preset["tags"] else preset["display_title"])
+            item.setToolTip(
+                ", ".join(preset["tags"]) if preset["tags"] else preset["display_title"]
+            )
             self.preset_list.addItem(item)
             if preset["preset_key"] == selected_key:
                 selected_row = idx
@@ -422,36 +453,46 @@ class AITab(QWidget):
         elif self.prompt_presets:
             self.preset_list.setCurrentRow(0)
         else:
-            self.preset_preview.setHtml(f"<div style='color:#8b949e'>{_('No presets found for the selected filters.')}</div>")
+            self.preset_preview.setHtml(
+                f"<div style='color:#8b949e'>{_('No presets found for the selected filters.')}</div>"
+            )
 
     def _on_prompt_preset_selected(self, current, previous):
         _previous_item = previous
         if not current:
-            self.preset_preview.setHtml(f"<div style='color:#8b949e'>{_('No preset selected.')}</div>")
+            self.preset_preview.setHtml(
+                f"<div style='color:#8b949e'>{_('No preset selected.')}</div>"
+            )
             return
 
         preset = current.data(Qt.ItemDataRole.UserRole)
         if not preset:
-            self.preset_preview.setHtml(f"<div style='color:#8b949e'>{_('No preset selected.')}</div>")
+            self.preset_preview.setHtml(
+                f"<div style='color:#8b949e'>{_('No preset selected.')}</div>"
+            )
             return
 
-        module_label = self._module_display_map().get(preset["module_name"], preset["module_name"])
+        module_label = self._module_display_map().get(
+            preset["module_name"], preset["module_name"]
+        )
         kind_label = _("Command") if preset["preset_kind"] == "command" else _("Prompt")
         tags_text = ", ".join(preset["tags"]) if preset["tags"] else "—"
 
         try:
-            content_html = markdown.markdown(preset["display_content"], extensions=['fenced_code', 'tables'])
+            content_html = markdown.markdown(
+                preset["display_content"], extensions=["fenced_code", "tables"]
+            )
         except Exception:
             content_html = preset["display_content"].replace("\n", "<br>")
 
         html = f"""
         <div style='color:#e6edf3;'>
-            <h3 style='margin-bottom:6px; color:#ff7b00;'>{preset['display_title']}</h3>
+            <h3 style='margin-bottom:6px; color:#ff7b00;'>{preset["display_title"]}</h3>
             <div style='margin-bottom:8px; color:#8b949e;'>
-                <b>{_('Module:')}</b> {module_label} &nbsp;|&nbsp;
-                <b>{_('Type:')}</b> {kind_label}
+                <b>{_("Module:")}</b> {module_label} &nbsp;|&nbsp;
+                <b>{_("Type:")}</b> {kind_label}
             </div>
-            <div style='margin-bottom:10px; color:#58a6ff;'><b>{_('Tags:')}</b> {tags_text}</div>
+            <div style='margin-bottom:10px; color:#58a6ff;'><b>{_("Tags:")}</b> {tags_text}</div>
             <div>{content_html}</div>
         </div>
         """
@@ -481,6 +522,7 @@ class AITab(QWidget):
 
     def eventFilter(self, obj, event):
         from PyQt6.QtCore import QEvent, Qt
+
         if obj is self.chat_input and event.type() == QEvent.Type.KeyPress:
             if event.key() == Qt.Key.Key_Return or event.key() == Qt.Key.Key_Enter:
                 if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
@@ -489,7 +531,7 @@ class AITab(QWidget):
                 else:
                     # Send message on Enter
                     self._send_message()
-                    return True # Event handled, prevent default newline insertion
+                    return True  # Event handled, prevent default newline insertion
         return super().eventFilter(obj, event)
 
     def load_sessions(self):
@@ -503,7 +545,7 @@ class AITab(QWidget):
                 self.session_list.setCurrentRow(0)
                 current_row = 0
             self._load_selected_session(current_row)
-            
+
         self._load_model_combobox()
         self._load_prompt_presets()
 
@@ -512,7 +554,7 @@ class AITab(QWidget):
         self.cmb_model.clear()
         models = self.db.get_ai_models()
         saved_model = self.db.get_setting("active_ai_model", "")
-        
+
         target_idx = -1
         for idx, m in enumerate(models):
             if m["is_enabled"]:
@@ -520,7 +562,7 @@ class AITab(QWidget):
                 self.cmb_model.addItem(f"{status} {m['display_name']}", m["model_id"])
                 if m["model_id"] == saved_model:
                     target_idx = self.cmb_model.count() - 1
-        
+
         if target_idx >= 0:
             self.cmb_model.setCurrentIndex(target_idx)
         self.cmb_model.blockSignals(False)
@@ -535,22 +577,30 @@ class AITab(QWidget):
         self.current_session_id = self.db.create_ai_session(_("New Chat"))
         self.load_sessions()
         self.chat_display.clear()
-        self._append_message("system", "Hello! I am CloudixsAI Assistant. How can I help you secure your target today?")
+        self._append_message(
+            "system",
+            "Hello! I am CloudixsAI Assistant. How can I help you secure your target today?",
+        )
 
     def _delete_chat(self):
         idx = self.session_list.currentRow()
-        if idx < 0: return
+        if idx < 0:
+            return
         session_id = self.sessions[idx]["id"]
         self.db.delete_ai_session(session_id)
         self.load_sessions()
 
     def _load_selected_session(self, idx):
-        if idx < 0: return
+        if idx < 0:
+            return
         self.current_session_id = self.sessions[idx]["id"]
         self.chat_display.clear()
         messages = self.db.get_ai_messages(self.current_session_id)
         if not messages:
-            self._append_message("system", "Hello! I am CloudixsAI Assistant. How can I help you secure your target today?")
+            self._append_message(
+                "system",
+                "Hello! I am CloudixsAI Assistant. How can I help you secure your target today?",
+            )
         for msg in messages:
             self._append_message(msg["role"], msg["content"])
 
@@ -561,6 +611,7 @@ class AITab(QWidget):
 
     def _append_message(self, role, content):
         import json
+
         if role == "system":
             color = "#8b949e"
             name = "System"
@@ -603,20 +654,22 @@ class AITab(QWidget):
         # Prevent catastrophic backtracking in markdown
         if len(content) > 50000:
             content = content[:50000] + "\n\n... [Content Truncated due to length]"
-            
+
         # Convert Markdown to HTML
         try:
-            html_content = markdown.markdown(content, extensions=['fenced_code', 'tables'])
+            html_content = markdown.markdown(
+                content, extensions=["fenced_code", "tables"]
+            )
         except Exception:
-            html_content = content.replace('\n', '<br>')
-            
-        html = f'''
+            html_content = content.replace("\n", "<br>")
+
+        html = f"""
         <div style="margin-bottom: 15px;">
             <b style="color: {color};">{name}:</b><br>
             <div style="margin-top: 5px; color: #e6edf3;">{html_content}</div>
         </div>
         <hr style="border: 0; border-top: 1px solid #30363d; margin: 10px 0;">
-        '''
+        """
         cursor = self.chat_display.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.End)
         cursor.insertHtml(html)
@@ -629,24 +682,28 @@ class AITab(QWidget):
 
     def _send_message(self):
         text = self.chat_input.toPlainText().strip()
-        if not text or not self.current_session_id: return
-        
+        if not text or not self.current_session_id:
+            return
+
         self.chat_input.clear()
         self._append_message("user", text)
         self.db.add_ai_message(self.current_session_id, "user", text)
         self._refresh_session_list(self.current_session_id)
-        
+
         # Disable input while waiting
         self.chat_input.setEnabled(False)
         self.send_btn.setEnabled(False)
         self.send_btn.setText(_("Thinking..."))
-        
+
         # Auto-update title if it's the first message
         messages = self.db.get_ai_messages(self.current_session_id)
         if len(messages) == 1:
             title = text[:30] + "..." if len(text) > 30 else text
             cursor = self.db.conn.cursor()
-            cursor.execute("UPDATE ai_sessions SET title=? WHERE id=?", (title, self.current_session_id))
+            cursor.execute(
+                "UPDATE ai_sessions SET title=? WHERE id=?",
+                (title, self.current_session_id),
+            )
             self.db.conn.commit()
             self._refresh_session_list(self.current_session_id)
 
@@ -657,26 +714,30 @@ class AITab(QWidget):
             model_id,
             self._on_ai_response,
             self._on_ai_error,
-            tool_callback=self._on_ai_tool_call
+            tool_callback=self._on_ai_tool_call,
         )
 
     def _on_ai_tool_call(self, message):
         import json
-        
+
         # Save the assistant's tool call request
-        self.db.add_ai_message(self.current_session_id, "assistant_tool_call", json.dumps(message))
+        self.db.add_ai_message(
+            self.current_session_id, "assistant_tool_call", json.dumps(message)
+        )
         self._refresh_session_list(self.current_session_id)
-        self.tool_executor.execute_tool_calls(self.current_session_id, message.get("tool_calls", []))
-            
+        self.tool_executor.execute_tool_calls(
+            self.current_session_id, message.get("tool_calls", [])
+        )
+
         model_id = self.cmb_model.currentData()
-        
+
         # Re-trigger the AI to process the tool results
         self.ai_engine.generate_response(
             self.current_session_id,
             model_id,
             self._on_ai_response,
             self._on_ai_error,
-            tool_callback=self._on_ai_tool_call
+            tool_callback=self._on_ai_tool_call,
         )
 
     def _on_ai_response(self, content):

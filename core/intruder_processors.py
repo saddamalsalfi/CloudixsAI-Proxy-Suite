@@ -5,12 +5,13 @@ Encoders, hashers, case transformers, prefix/suffix, etc.
 
 import base64
 import hashlib
-import urllib.parse
 import re
+import urllib.parse
 
 
 class PayloadProcessor:
     """Base payload processor interface."""
+
     name = "base"
     description = "Base processor"
 
@@ -31,7 +32,7 @@ class URLEncodeProcessor(PayloadProcessor):
     description = "URL-encode all special characters"
 
     def process(self, payload: str) -> str:
-        return urllib.parse.quote(payload, safe='')
+        return urllib.parse.quote(payload, safe="")
 
 
 class URLEncodeKeyProcessor(PayloadProcessor):
@@ -39,7 +40,7 @@ class URLEncodeKeyProcessor(PayloadProcessor):
     description = "URL-encode only key characters"
 
     def process(self, payload: str) -> str:
-        return urllib.parse.quote(payload, safe=' ,./?=&;:')
+        return urllib.parse.quote(payload, safe=" ,./?=&;:")
 
 
 class URLDecodeProcessor(PayloadProcessor):
@@ -74,8 +75,8 @@ class DoubleURLEncodeProcessor(PayloadProcessor):
     description = "URL-encode twice"
 
     def process(self, payload: str) -> str:
-        first = urllib.parse.quote(payload, safe='')
-        return urllib.parse.quote(first, safe='')
+        first = urllib.parse.quote(payload, safe="")
+        return urllib.parse.quote(first, safe="")
 
 
 class HTMLEncodeProcessor(PayloadProcessor):
@@ -83,7 +84,7 @@ class HTMLEncodeProcessor(PayloadProcessor):
     description = "HTML entity encode the payload"
 
     def process(self, payload: str) -> str:
-        return ''.join(f'&#{ord(c)};' for c in payload)
+        return "".join(f"&#{ord(c)};" for c in payload)
 
 
 class HexEncodeProcessor(PayloadProcessor):
@@ -100,7 +101,7 @@ class HexDecodeProcessor(PayloadProcessor):
 
     def process(self, payload: str) -> str:
         try:
-            return bytes.fromhex(payload).decode(errors='replace')
+            return bytes.fromhex(payload).decode(errors="replace")
         except Exception:
             return payload
 
@@ -182,7 +183,7 @@ class RemoveWhitespaceProcessor(PayloadProcessor):
     description = "Remove all whitespace characters"
 
     def process(self, payload: str) -> str:
-        return re.sub(r'\s+', '', payload)
+        return re.sub(r"\s+", "", payload)
 
 
 class AddNullByteProcessor(PayloadProcessor):
@@ -190,7 +191,7 @@ class AddNullByteProcessor(PayloadProcessor):
     description = "Append a null byte (%00) to the payload"
 
     def process(self, payload: str) -> str:
-        return payload + '\x00'
+        return payload + "\x00"
 
 
 class UnicodeEscapeProcessor(PayloadProcessor):
@@ -198,7 +199,7 @@ class UnicodeEscapeProcessor(PayloadProcessor):
     description = "Encode as unicode escapes (\\uXXXX)"
 
     def process(self, payload: str) -> str:
-        return ''.join(f'\\u{ord(c):04x}' for c in payload)
+        return "".join(f"\\u{ord(c):04x}" for c in payload)
 
 
 class UnicodeNormalizeProcessor(PayloadProcessor):
@@ -207,7 +208,8 @@ class UnicodeNormalizeProcessor(PayloadProcessor):
 
     def process(self, payload: str) -> str:
         import unicodedata
-        return unicodedata.normalize('NFKC', payload)
+
+        return unicodedata.normalize("NFKC", payload)
 
 
 # Composite processor that chains multiple processors
@@ -238,7 +240,7 @@ class PrefixSuffixProcessor(PayloadProcessor):
         super().__init__()
         self._prefix = prefix
         self._suffix = suffix
-        self.name = f"Prefix/Suffix"
+        self.name = "Prefix/Suffix"
         self.description = f"Add prefix '{prefix}' and suffix '{suffix}'"
 
     def process(self, payload: str) -> str:

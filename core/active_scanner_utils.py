@@ -163,7 +163,11 @@ def count_checks(points, checks):
     n = len(points)
     total = 0
     if checks.get("sqli"):
-        total += n * (len(SQLI_ERROR_PAYLOADS) + len(SQLI_BOOLEAN_PAIRS) * 2 + len(SQLI_TIME_PAYLOADS))
+        total += n * (
+            len(SQLI_ERROR_PAYLOADS)
+            + len(SQLI_BOOLEAN_PAIRS) * 2
+            + len(SQLI_TIME_PAYLOADS)
+        )
     if checks.get("xss"):
         total += n * len(XSS_PAYLOADS)
     if checks.get("rce"):

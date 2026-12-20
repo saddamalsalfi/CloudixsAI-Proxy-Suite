@@ -56,5 +56,16 @@ def test_inject_payload_updates_query_location():
 
 def test_count_checks_returns_expected_total():
     points = [("a", "1", "query"), ("b", "2", "body")]
-    total = count_checks(points, {"sqli": True, "xss": True, "rce": False, "lfi": False, "ssti": False, "redirect": False, "crlf": False})
+    total = count_checks(
+        points,
+        {
+            "sqli": True,
+            "xss": True,
+            "rce": False,
+            "lfi": False,
+            "ssti": False,
+            "redirect": False,
+            "crlf": False,
+        },
+    )
     assert total > len(points)

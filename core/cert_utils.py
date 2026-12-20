@@ -3,15 +3,17 @@ CloudixsAI Proxy Suite - Certificate Management Utilities
 Handles mitmproxy CA certificate generation, installation, and trust setup.
 """
 
-import sys
-import subprocess
 import shutil
+import subprocess
+import sys
 from pathlib import Path
+
 from core.logging_utils import get_logger
 
 logger = get_logger("cert_utils")
 
 # ───────────────── Paths ─────────────────
+
 
 def get_mitmproxy_config_dir() -> Path:
     """Get the mitmproxy configuration directory."""
@@ -38,10 +40,12 @@ def get_ca_p12_path() -> Path:
 
 # ───────────────── Certificate Management ─────────────────
 
+
 def is_mitmproxy_installed() -> bool:
     """Check if mitmproxy is available."""
     try:
         import mitmproxy  # noqa: F401
+
         return True
     except ImportError:
         return False
@@ -60,29 +64,30 @@ def is_ca_certificate_ready() -> bool:
 
 def generate_ca_certificate() -> bool:
     """Generate the mitmproxy CA certificate if it doesn't exist.
-    
+
     mitmproxy auto-generates the CA on first run. We trigger that by
     running mitmproxy briefly or by importing the cert module.
-    
+
     Returns:
         True if certificate exists after generation, False otherwise.
     """
     if is_ca_certificate_ready():
-        logger.info("mitmproxy CA certificate already exists at: %s", get_ca_cert_path())
+        logger.info(
+            "mitmproxy CA certificate already exists at: %s", get_ca_cert_path()
+        )
         return True
 
     config_dir = get_mitmproxy_config_dir()
     config_dir.mkdir(parents=True, exist_ok=True)
 
-    # Method 1: Try using mitmproxy's built-in cert generation
+    # Method 1: Generate the certificate with cryptography.
     try:
-        from mitmproxy import certs as mitmcerts
-        from mitmproxy import ctx as mitmctx
+        import datetime
+
         from cryptography import x509
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import rsa
         from cryptography.x509.oid import NameOID
-        import datetime
 
         # Generate a CA cert manually
         private_key = rsa.generate_private_key(
@@ -90,11 +95,13 @@ def generate_ca_certificate() -> bool:
             key_size=2048,
         )
 
-        subject = issuer = x509.Name([
-            x509.NameAttribute(NameOID.COUNTRY_NAME, "US"),
-            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "mitmproxy"),
-            x509.NameAttribute(NameOID.COMMON_NAME, "mitmproxy"),
-        ])
+        subject = issuer = x509.Name(
+            [
+                x509.NameAttribute(NameOID.COUNTRY_NAME, "US"),
+                x509.NameAttribute(NameOID.ORGANIZATION_NAME, "mitmproxy"),
+                x509.NameAttribute(NameOID.COMMON_NAME, "mitmproxy"),
+            ]
+        )
 
         cert = (
             x509.CertificateBuilder()
@@ -110,10 +117,14 @@ def generate_ca_certificate() -> bool:
             )
             .add_extension(
                 x509.KeyUsage(
-                    key_cert_sign=True, key_encipherment=True,
-                    digital_signature=True, content_commitment=False,
-                    data_encipherment=False, crl_sign=True,
-                    encipher_only=False, decipher_only=False,
+                    key_cert_sign=True,
+                    key_encipherment=True,
+                    digital_signature=True,
+                    content_commitment=False,
+                    data_encipherment=False,
+                    crl_sign=True,
+                    encipher_only=False,
+                    decipher_only=False,
                 ),
                 critical=True,
             )
@@ -153,8 +164,10 @@ def generate_ca_certificate() -> bool:
 
         def _generate():
             try:
-                from mitmproxy.tools.main import mitmdump
                 import sys as _sys
+
+                from mitmproxy.tools.main import mitmdump
+
                 # Save original args
                 orig_argv = _sys.argv.copy()
                 _sys.argv = ["mitmdump", "--version"]
@@ -182,10 +195,10 @@ def generate_ca_certificate() -> bool:
 
 def install_certificate_windows() -> bool:
     """Install the mitmproxy CA certificate into the Windows certificate store.
-    
+
     This makes Windows trust the mitmproxy CA certificate, allowing
     the embedded QtWebEngine browser to connect through the proxy without SSL errors.
-    
+
     Returns:
         True if installation was successful, False otherwise.
     """
@@ -217,10 +230,14 @@ def install_certificate_windows() -> bool:
     try:
         result = subprocess.run(
             ["certutil", "-addstore", "Root", str(cert_path)],
-            capture_output=True, text=True, timeout=30
+            capture_output=True,
+            text=True,
+            timeout=30,
         )
         if result.returncode == 0:
-            logger.info("mitmproxy CA certificate installed to Windows Trusted Root Store")
+            logger.info(
+                "mitmproxy CA certificate installed to Windows Trusted Root Store"
+            )
             return True
         else:
             logger.warning("certutil returned non-zero: %s", result.stderr)
@@ -239,8 +256,9 @@ def _install_cert_user_store(cert_path: Path) -> bool:
     try:
         # Using PowerShell to install to CurrentUser\Root (doesn't require admin)
         cmd = [
-            "powershell", "-Command",
-            f"Import-Certificate -FilePath '{cert_path}' -CertStoreLocation Cert:\\CurrentUser\\Root"
+            "powershell",
+            "-Command",
+            f"Import-Certificate -FilePath '{cert_path}' -CertStoreLocation Cert:\\CurrentUser\\Root",
         ]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         if result.returncode == 0:
@@ -265,7 +283,9 @@ def install_certificate_linux() -> bool:
 
     try:
         # Copy to system CA directory
-        shutil.copy2(cert_path, "/usr/local/share/ca-certificates/mitmproxy-ca-cert.crt")
+        shutil.copy2(
+            cert_path, "/usr/local/share/ca-certificates/mitmproxy-ca-cert.crt"
+        )
         subprocess.run(["update-ca-certificates"], check=True, timeout=30)
         logger.info("mitmproxy CA certificate installed on Linux")
         return True
@@ -288,9 +308,18 @@ def install_certificate_macos() -> bool:
 
     try:
         subprocess.run(
-            ["security", "add-trusted-cert", "-d", "-r", "trustRoot", "-k",
-             "/Library/Keychains/System.keychain", str(cert_path)],
-            check=True, timeout=30
+            [
+                "security",
+                "add-trusted-cert",
+                "-d",
+                "-r",
+                "trustRoot",
+                "-k",
+                "/Library/Keychains/System.keychain",
+                str(cert_path),
+            ],
+            check=True,
+            timeout=30,
         )
         logger.info("mitmproxy CA certificate installed on macOS")
         return True
@@ -331,7 +360,9 @@ def is_certificate_installed() -> bool:
             # Check if certificate exists in store
             result = subprocess.run(
                 ["certutil", "-verifystore", "Root", "mitmproxy"],
-                capture_output=True, text=True, timeout=10
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             return result.returncode == 0
         except Exception:
@@ -343,7 +374,9 @@ def is_certificate_installed() -> bool:
         try:
             result = subprocess.run(
                 ["security", "find-certificate", "-c", "mitmproxy"],
-                capture_output=True, text=True, timeout=10
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             return result.returncode == 0
         except Exception:
@@ -353,7 +386,7 @@ def is_certificate_installed() -> bool:
 
 def get_certificate_status() -> dict:
     """Get the full status of mitmproxy SSL certificates.
-    
+
     Returns:
         Dict with keys: exists, ready, installed, config_dir, cert_path
     """

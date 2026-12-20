@@ -33,13 +33,22 @@ class TestDecoderEngineTransform:
         assert DecoderEngine.transform("4142", "Hex Decode") == "AB"
 
     def test_md5_hash(self):
-        assert DecoderEngine.transform("hello", "MD5 Hash") == "5d41402abc4b2a76b9719d911017c592"
+        assert (
+            DecoderEngine.transform("hello", "MD5 Hash")
+            == "5d41402abc4b2a76b9719d911017c592"
+        )
 
     def test_sha1_hash(self):
-        assert DecoderEngine.transform("hello", "SHA1 Hash") == "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d"
+        assert (
+            DecoderEngine.transform("hello", "SHA1 Hash")
+            == "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d"
+        )
 
     def test_sha256_hash(self):
-        assert DecoderEngine.transform("hello", "SHA256 Hash") == "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+        assert (
+            DecoderEngine.transform("hello", "SHA256 Hash")
+            == "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+        )
 
     def test_sha512_hash(self):
         result = DecoderEngine.transform("hello", "SHA512 Hash")
@@ -53,7 +62,9 @@ class TestDecoderEngineTransform:
 
     def test_rot13(self):
         assert DecoderEngine.transform("hello", "ROT13") == "uryyb"
-        assert DecoderEngine.transform("uryyb", "ROT13") == "hello"  # Double rot13 = original
+        assert (
+            DecoderEngine.transform("uryyb", "ROT13") == "hello"
+        )  # Double rot13 = original
 
     def test_reverse(self):
         assert DecoderEngine.transform("hello", "Reverse") == "olleh"

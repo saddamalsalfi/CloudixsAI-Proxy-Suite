@@ -3,8 +3,8 @@ CloudixsAI Proxy - HTTP Syntax Highlighter
 Provides syntax highlighting for raw HTTP requests and responses.
 """
 
-from PyQt6.QtGui import QSyntaxHighlighter, QTextCharFormat, QFont, QColor
 from PyQt6.QtCore import QRegularExpression
+from PyQt6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat
 
 
 class HttpHighlighter(QSyntaxHighlighter):
@@ -23,7 +23,7 @@ class HttpHighlighter(QSyntaxHighlighter):
         method_fmt.setFontWeight(QFont.Weight.Bold)
         method_fmt.setBackground(QColor("#58a6ff15"))
         method_re = QRegularExpression(
-            r'\b(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|CONNECT|TRACE)\b'
+            r"\b(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|CONNECT|TRACE)\b"
         )
         rules.append((method_re, method_fmt))
 
@@ -31,40 +31,42 @@ class HttpHighlighter(QSyntaxHighlighter):
         version_fmt = QTextCharFormat()
         version_fmt.setForeground(QColor("#39d2c0"))
         version_fmt.setFontWeight(QFont.Weight.Bold)
-        version_re = QRegularExpression(r'\bHTTP/\d+\.\d+\b')
+        version_re = QRegularExpression(r"\bHTTP/\d+\.\d+\b")
         rules.append((version_re, version_fmt))
 
         # Status codes
         status_fmt = QTextCharFormat()
         status_fmt.setForeground(QColor("#3fb950"))
         status_fmt.setFontWeight(QFont.Weight.Bold)
-        status_re = QRegularExpression(r'\b\d{3}\b')
+        status_re = QRegularExpression(r"\b\d{3}\b")
         rules.append((status_re, status_fmt))
 
         # Headers (key: value)
         header_fmt = QTextCharFormat()
         header_fmt.setForeground(QColor("#ff7b00"))
         header_fmt.setFontWeight(QFont.Weight.Bold)
-        header_key_re = QRegularExpression(r'^([A-Za-z0-9_-]+):\s.*$', QRegularExpression.PatternOption.MultilineOption)
+        header_key_re = QRegularExpression(
+            r"^([A-Za-z0-9_-]+):\s.*$", QRegularExpression.PatternOption.MultilineOption
+        )
         rules.append((header_key_re, header_fmt))
 
         # Cookie/Set-Cookie values highlight
         cookie_fmt = QTextCharFormat()
         cookie_fmt.setForeground(QColor("#bc8cff"))
-        cookie_key_re = QRegularExpression(r'\b([A-Za-z0-9_%-]+=[A-Za-z0-9_%-]+)\b')
+        cookie_key_re = QRegularExpression(r"\b([A-Za-z0-9_%-]+=[A-Za-z0-9_%-]+)\b")
         rules.append((cookie_key_re, cookie_fmt))
 
         # URL paths
         url_fmt = QTextCharFormat()
         url_fmt.setForeground(QColor("#39d2c0"))
         url_fmt.setFontWeight(QFont.Weight.Bold)
-        url_re = QRegularExpression(r'\s(/[^\s]*)')
+        url_re = QRegularExpression(r"\s(/[^\s]*)")
         rules.append((url_re, url_fmt))
 
         # Query parameters
         param_fmt = QTextCharFormat()
         param_fmt.setForeground(QColor("#d29922"))
-        param_re = QRegularExpression(r'[?&]([a-zA-Z0-9_-]+)=')
+        param_re = QRegularExpression(r"[?&]([a-zA-Z0-9_-]+)=")
         rules.append((param_re, param_fmt))
 
         # JSON keys

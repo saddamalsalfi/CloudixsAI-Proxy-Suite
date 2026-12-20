@@ -3,24 +3,28 @@ CloudixsAI Proxy - Custom Scanner Widgets
 Reusable UI widgets for the scanner tab.
 """
 
+from PyQt6.QtCore import QEasingCurve, QPropertyAnimation, Qt, pyqtProperty
 from PyQt6.QtWidgets import (
-    QLabel, QPushButton, QWidget, QVBoxLayout, QHBoxLayout, QFrame,
+    QFrame,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
-from PyQt6.QtCore import QPropertyAnimation, QEasingCurve, pyqtProperty
-from PyQt6.QtCore import Qt
+
 from ui.scanner_theme import ScannerTheme
 
 
 class SeverityBadge(QLabel):
     """Colored severity badge widget."""
-    
+
     def __init__(self, text, severity="Info", parent=None):
         super().__init__(text, parent)
         self._severity = severity
         self.setFixedHeight(24)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._update_style()
-    
+
     def _update_style(self):
         bg = ScannerTheme.severity_color(self._severity)
         self.setStyleSheet(f"""
@@ -38,29 +42,29 @@ class SeverityBadge(QLabel):
 
 class AnimatedButton(QPushButton):
     """Button with hover glow animation."""
-    
+
     def __init__(self, text, parent=None):
         super().__init__(text, parent)
         self._glow = 0
         self._animation = QPropertyAnimation(self, b"glow")
         self._animation.setDuration(300)
         self._animation.setEasingCurve(QEasingCurve.Type.OutCubic)
-        
+
     def get_glow(self):
         return self._glow
-    
+
     def set_glow(self, val):
         self._glow = val
         self.update()
-    
+
     glow = pyqtProperty(float, get_glow, set_glow)
-    
+
     def enterEvent(self, event):
         self._animation.setStartValue(0)
         self._animation.setEndValue(1)
         self._animation.start()
         super().enterEvent(event)
-    
+
     def leaveEvent(self, event):
         self._animation.setStartValue(1)
         self._animation.setEndValue(0)
@@ -70,14 +74,14 @@ class AnimatedButton(QPushButton):
 
 class CollapsibleSection(QWidget):
     """Expandable/collapsible section widget."""
-    
+
     def __init__(self, title, parent=None):
         super().__init__(parent)
         self._expanded = True
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        
+
         self.toggle_btn = QPushButton(f"  ▼ {title}")
         self.toggle_btn.setStyleSheet(f"""
             QPushButton {{
@@ -97,19 +101,23 @@ class CollapsibleSection(QWidget):
         """)
         self.toggle_btn.clicked.connect(self._toggle)
         layout.addWidget(self.toggle_btn)
-        
+
         self.content = QWidget()
         self.content.setStyleSheet(f"background: {ScannerTheme.BG_DARK};")
         layout.addWidget(self.content)
-        
+
         self.content_layout = QVBoxLayout(self.content)
         self.content_layout.setContentsMargins(4, 4, 4, 4)
-    
+
     def _toggle(self):
         self._expanded = not self._expanded
         self.content.setVisible(self._expanded)
         prefix = "▼" if self._expanded else "▶"
-        current_text = self.toggle_btn.text().split(" ", 1)[1] if " " in self.toggle_btn.text() else ""
+        current_text = (
+            self.toggle_btn.text().split(" ", 1)[1]
+            if " " in self.toggle_btn.text()
+            else ""
+        )
         self.toggle_btn.setText(f"  {prefix} {current_text}")
 
 

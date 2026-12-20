@@ -4,38 +4,53 @@ Displays passive scan findings + active vulnerability scanner controls.
 Enhanced with: exploitation engine, instant attack, real-time visualization.
 """
 
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QTableWidget,
-    QTableWidgetItem, QTextEdit, QLabel, QPushButton, QHeaderView,
-    QComboBox, QTabWidget, QGroupBox, QCheckBox, QSpinBox, QProgressBar,
-    QGridLayout, QFrame, QMenu, QFileDialog, QMessageBox, QLineEdit,
-    QTreeWidget, QTreeWidgetItem, QListWidget, QListWidgetItem,
-    QToolButton, QSlider, QDialog, QDialogButtonBox, QTextBrowser,
-    QSizePolicy
-)
-from PyQt6.QtCore import Qt, QTimer, QSize, QPropertyAnimation, QEasingCurve, pyqtProperty
-from PyQt6.QtGui import QColor, QAction, QTextCursor, QFont, QIcon, QPalette, QBrush, QLinearGradient
-from core.scanner_engine import PassiveScanner
-from core.active_scanner import ActiveScanWorker
-from core.i18n import _
-from ui.scanner_theme import ScannerTheme
-from ui.scanner_widgets import (
-    SeverityBadge, AnimatedButton, CollapsibleSection,
-    separator, separator_vertical, quick_btn_style
-)
-from ui.exploitation_engine import ExploitationEngine, ExploitDialog
 import json
-import re
 import os
 
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QAction, QColor, QTextCursor
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QFrame,
+    QGridLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QSizePolicy,
+    QSpinBox,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.active_scanner import ActiveScanWorker
+from core.i18n import _
+from core.scanner_engine import PassiveScanner
+from ui.exploitation_engine import ExploitationEngine, ExploitDialog
+from ui.scanner_theme import ScannerTheme
+from ui.scanner_widgets import quick_btn_style, separator_vertical
 
 # ═══════════════════════════════════════════════════════════════
 # MAIN SCANNER TAB
 # ═══════════════════════════════════════════════════════════════
 
+
 class ScannerTab(QWidget):
     """Scanner tab - passive + active vulnerability scanning with exploitation."""
-    
+
     # Exploit signal
     exploit_triggered = None
 
@@ -47,7 +62,7 @@ class ScannerTab(QWidget):
         self.active_worker = None
         self._init_ui()
         self._apply_global_style()
-    
+
     def _apply_global_style(self):
         """Apply global stylesheet to this widget tree."""
         self.setStyleSheet(f"""
@@ -143,7 +158,7 @@ class ScannerTab(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(6)
-        
+
         # Minimum size for the scanner tab to prevent UI collapse
         self.setMinimumSize(900, 600)
 
@@ -184,37 +199,47 @@ class ScannerTab(QWidget):
 
         # Top bar
         top = QHBoxLayout()
-        
+
         title_icon = QLabel("🛡️")
         title_icon.setStyleSheet("font-size: 24px;")
         top.addWidget(title_icon)
-        
+
         title = QLabel(_("Vulnerability Findings"))
-        title.setStyleSheet(f"font-size: 20px; font-weight: bold; color: {ScannerTheme.TEXT_PRIMARY};")
+        title.setStyleSheet(
+            f"font-size: 20px; font-weight: bold; color: {ScannerTheme.TEXT_PRIMARY};"
+        )
         top.addWidget(title)
-        
+
         # Stats badges
         self.stats_widget = QWidget()
         stats_layout = QHBoxLayout(self.stats_widget)
         stats_layout.setContentsMargins(0, 0, 0, 0)
         stats_layout.setSpacing(6)
-        
+
         self.badge_critical = QLabel("0 Critical")
-        self.badge_critical.setStyleSheet(f"background: {ScannerTheme.CRITICAL}22; color: {ScannerTheme.CRITICAL}; border: 1px solid {ScannerTheme.CRITICAL}44; border-radius: 4px; padding: 3px 10px; font-weight: bold; font-size: 11px;")
+        self.badge_critical.setStyleSheet(
+            f"background: {ScannerTheme.CRITICAL}22; color: {ScannerTheme.CRITICAL}; border: 1px solid {ScannerTheme.CRITICAL}44; border-radius: 4px; padding: 3px 10px; font-weight: bold; font-size: 11px;"
+        )
         stats_layout.addWidget(self.badge_critical)
-        
+
         self.badge_high = QLabel("0 High")
-        self.badge_high.setStyleSheet(f"background: {ScannerTheme.HIGH}22; color: {ScannerTheme.HIGH}; border: 1px solid {ScannerTheme.HIGH}44; border-radius: 4px; padding: 3px 10px; font-weight: bold; font-size: 11px;")
+        self.badge_high.setStyleSheet(
+            f"background: {ScannerTheme.HIGH}22; color: {ScannerTheme.HIGH}; border: 1px solid {ScannerTheme.HIGH}44; border-radius: 4px; padding: 3px 10px; font-weight: bold; font-size: 11px;"
+        )
         stats_layout.addWidget(self.badge_high)
-        
+
         self.badge_medium = QLabel("0 Medium")
-        self.badge_medium.setStyleSheet(f"background: {ScannerTheme.MEDIUM}22; color: {ScannerTheme.MEDIUM}; border: 1px solid {ScannerTheme.MEDIUM}44; border-radius: 4px; padding: 3px 10px; font-weight: bold; font-size: 11px;")
+        self.badge_medium.setStyleSheet(
+            f"background: {ScannerTheme.MEDIUM}22; color: {ScannerTheme.MEDIUM}; border: 1px solid {ScannerTheme.MEDIUM}44; border-radius: 4px; padding: 3px 10px; font-weight: bold; font-size: 11px;"
+        )
         stats_layout.addWidget(self.badge_medium)
-        
+
         self.badge_low = QLabel("0 Low")
-        self.badge_low.setStyleSheet(f"background: {ScannerTheme.LOW}22; color: {ScannerTheme.LOW}; border: 1px solid {ScannerTheme.LOW}44; border-radius: 4px; padding: 3px 10px; font-weight: bold; font-size: 11px;")
+        self.badge_low.setStyleSheet(
+            f"background: {ScannerTheme.LOW}22; color: {ScannerTheme.LOW}; border: 1px solid {ScannerTheme.LOW}44; border-radius: 4px; padding: 3px 10px; font-weight: bold; font-size: 11px;"
+        )
         stats_layout.addWidget(self.badge_low)
-        
+
         top.addWidget(self.stats_widget)
         top.addStretch()
 
@@ -230,11 +255,13 @@ class ScannerTab(QWidget):
         """)
         filter_layout = QHBoxLayout(filter_frame)
         filter_layout.setContentsMargins(8, 4, 8, 4)
-        
+
         filter_layout.addWidget(QLabel(_("Filter:")))
-        
+
         self.severity_filter = QComboBox()
-        self.severity_filter.addItems([_("All"), _("Critical"), _("High"), _("Medium"), _("Low"), _("Info")])
+        self.severity_filter.addItems(
+            [_("All"), _("Critical"), _("High"), _("Medium"), _("Low"), _("Info")]
+        )
         self.severity_filter.currentTextChanged.connect(self._filter_table)
         filter_layout.addWidget(self.severity_filter)
 
@@ -262,7 +289,9 @@ class ScannerTab(QWidget):
         filter_layout.addWidget(self.search_filter)
 
         self.count_label = QLabel(_("0 findings"))
-        self.count_label.setStyleSheet(f"font-weight: bold; color: {ScannerTheme.ORANGE}; font-size: 13px;")
+        self.count_label.setStyleSheet(
+            f"font-weight: bold; color: {ScannerTheme.ORANGE}; font-size: 13px;"
+        )
         filter_layout.addWidget(self.count_label)
 
         top.addWidget(filter_frame)
@@ -304,7 +333,7 @@ class ScannerTab(QWidget):
         """)
         clear_btn.clicked.connect(self._clear)
         top.addWidget(clear_btn)
-        
+
         findings_layout.addLayout(top)
 
         # Main splitter
@@ -319,10 +348,18 @@ class ScannerTab(QWidget):
 
         # Findings table - enhanced
         self.table = QTableWidget(0, 7)
-        self.table.setHorizontalHeaderLabels([
-            "#", _("Source"), _("Severity"), _("Vulnerability"), _("URL"), _("Parameter"), _("Confidence")
-        ])
-        
+        self.table.setHorizontalHeaderLabels(
+            [
+                "#",
+                _("Source"),
+                _("Severity"),
+                _("Vulnerability"),
+                _("URL"),
+                _("Parameter"),
+                _("Confidence"),
+            ]
+        )
+
         # Table styling
         self.table.setStyleSheet(f"""
             QTableWidget {{
@@ -357,9 +394,13 @@ class ScannerTab(QWidget):
                 color: {ScannerTheme.TEXT_PRIMARY};
             }}
         """)
-        
-        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+
+        self.table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.ResizeMode.Stretch
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            4, QHeaderView.ResizeMode.Stretch
+        )
         self.table.setAlternatingRowColors(True)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.verticalHeader().setVisible(False)
@@ -369,7 +410,7 @@ class ScannerTab(QWidget):
         self.table.setColumnWidth(5, 110)
         self.table.setColumnWidth(6, 90)
         self.table.currentCellChanged.connect(self._on_row_selected)
-        
+
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._table_context_menu)
 
@@ -381,14 +422,16 @@ class ScannerTab(QWidget):
         detail_layout = QVBoxLayout(detail_widget)
         detail_layout.setContentsMargins(0, 4, 0, 0)
         detail_layout.setSpacing(6)
-        
+
         # Detail header with actions
         detail_header = QHBoxLayout()
         det_label = QLabel(_("📋 Finding Details"))
-        det_label.setStyleSheet(f"font-size: 16px; font-weight: bold; color: {ScannerTheme.TEXT_PRIMARY};")
+        det_label.setStyleSheet(
+            f"font-size: 16px; font-weight: bold; color: {ScannerTheme.TEXT_PRIMARY};"
+        )
         detail_header.addWidget(det_label)
         detail_header.addStretch()
-        
+
         # Exploit button
         self.btn_exploit = QPushButton("💥 Exploit")
         self.btn_exploit.setStyleSheet(f"""
@@ -412,7 +455,7 @@ class ScannerTab(QWidget):
         self.btn_exploit.setEnabled(False)
         self.btn_exploit.clicked.connect(lambda: self._open_exploit_dialog())
         detail_header.addWidget(self.btn_exploit)
-        
+
         # Send to scanner button
         self.btn_send_scanner = QPushButton("🔍 Send to Active Scanner")
         self.btn_send_scanner.setStyleSheet(f"""
@@ -436,9 +479,9 @@ class ScannerTab(QWidget):
         self.btn_send_scanner.setEnabled(False)
         self.btn_send_scanner.clicked.connect(self._send_selected_to_active)
         detail_header.addWidget(self.btn_send_scanner)
-        
+
         detail_layout.addLayout(detail_header)
-        
+
         self.detail_text = QTextEdit()
         self.detail_text.setReadOnly(True)
         self.detail_text.setStyleSheet(f"""
@@ -470,30 +513,40 @@ class ScannerTab(QWidget):
         # ── Header ──
         header_widget = QWidget()
         header_widget.setFixedHeight(60)
-        header_widget.setStyleSheet(f"background: {ScannerTheme.BG_MID}; border-radius: 8px; padding: 4px;")
+        header_widget.setStyleSheet(
+            f"background: {ScannerTheme.BG_MID}; border-radius: 8px; padding: 4px;"
+        )
         header_layout = QHBoxLayout(header_widget)
         header_layout.setContentsMargins(12, 6, 12, 6)
-        
+
         header_icon = QLabel("🚀")
         header_icon.setStyleSheet("font-size: 24px;")
         header_layout.addWidget(header_icon)
-        
+
         header_text = QVBoxLayout()
         header_title = QLabel(_("Active Vulnerability Scanner"))
-        header_title.setStyleSheet(f"font-size: 16px; font-weight: bold; color: {ScannerTheme.ORANGE}; padding: 0; margin: 0;")
+        header_title.setStyleSheet(
+            f"font-size: 16px; font-weight: bold; color: {ScannerTheme.ORANGE}; padding: 0; margin: 0;"
+        )
         header_text.addWidget(header_title)
-        
-        header_sub = QLabel(_("SQLi, XSS, RCE, LFI, SSTI, Redirect, CRLF, XXE, SSRF, NoSQLi, JWT"))
-        header_sub.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 10px;")
+
+        header_sub = QLabel(
+            _("SQLi, XSS, RCE, LFI, SSTI, Redirect, CRLF, XXE, SSRF, NoSQLi, JWT")
+        )
+        header_sub.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 10px;"
+        )
         header_text.addWidget(header_sub)
         header_layout.addLayout(header_text)
         header_layout.addStretch()
-        
+
         active_layout.addWidget(header_widget)
 
         # ── Main content: Top area (Request + Config) without splitter ──
         top_area = QWidget()
-        top_area.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        top_area.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
         top_layout = QHBoxLayout(top_area)
         top_layout.setContentsMargins(0, 0, 0, 0)
         top_layout.setSpacing(6)
@@ -517,11 +570,11 @@ class ScannerTab(QWidget):
         req_layout = QVBoxLayout(req_group)
         req_layout.setSpacing(4)
         req_layout.setContentsMargins(8, 4, 8, 4)
-        
+
         # Request toolbar
         req_toolbar = QHBoxLayout()
         req_toolbar.setSpacing(4)
-        
+
         self.btn_paste = QPushButton("📋 Paste")
         self.btn_paste.setStyleSheet(f"""
             QPushButton {{
@@ -534,11 +587,15 @@ class ScannerTab(QWidget):
             }}
             QPushButton:hover {{ background: {ScannerTheme.BG_LIGHT}; }}
         """)
-        self.btn_paste.clicked.connect(lambda: self.active_req_text.setText(
-            self.parent().parent().clipboard().text() if hasattr(self.parent().parent(), 'clipboard') else ""
-        ))
+        self.btn_paste.clicked.connect(
+            lambda: self.active_req_text.setText(
+                self.parent().parent().clipboard().text()
+                if hasattr(self.parent().parent(), "clipboard")
+                else ""
+            )
+        )
         req_toolbar.addWidget(self.btn_paste)
-        
+
         self.btn_clear_req = QPushButton("🗑️ Clear")
         self.btn_clear_req.setStyleSheet(f"""
             QPushButton {{
@@ -553,15 +610,17 @@ class ScannerTab(QWidget):
         """)
         self.btn_clear_req.clicked.connect(lambda: self.active_req_text.clear())
         req_toolbar.addWidget(self.btn_clear_req)
-        
+
         req_toolbar.addStretch()
-        
+
         self.req_status = QLabel("")
-        self.req_status.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 10px;")
+        self.req_status.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 10px;"
+        )
         req_toolbar.addWidget(self.req_status)
-        
+
         req_layout.addLayout(req_toolbar)
-        
+
         self.active_req_text = QTextEdit()
         self.active_req_text.setMinimumHeight(80)
         self.active_req_text.setStyleSheet(f"""
@@ -583,18 +642,20 @@ class ScannerTab(QWidget):
         req_layout.addWidget(self.active_req_text)
 
         self.chk_force_https = QCheckBox(_("🔒 Force HTTPS"))
-        self.chk_force_https.setStyleSheet(f"color: {ScannerTheme.GREEN}; font-weight: bold; font-size: 11px;")
+        self.chk_force_https.setStyleSheet(
+            f"color: {ScannerTheme.GREEN}; font-weight: bold; font-size: 11px;"
+        )
         req_layout.addWidget(self.chk_force_https)
 
         top_layout.addWidget(req_group, stretch=3)
 
         # ── Config panel (40% width) ──
         config_widget = QWidget()
-        config_widget.setStyleSheet(f"background: transparent;")
+        config_widget.setStyleSheet("background: transparent;")
         config_layout = QVBoxLayout(config_widget)
         config_layout.setContentsMargins(0, 0, 0, 0)
         config_layout.setSpacing(4)
-        
+
         # Vulnerability checks - compact grid
         vuln_group = QGroupBox(_("🔬 Checks"))
         vuln_group.setStyleSheet(f"""
@@ -614,7 +675,7 @@ class ScannerTab(QWidget):
         vuln_grid = QGridLayout(vuln_group)
         vuln_grid.setSpacing(2)
         vuln_grid.setContentsMargins(4, 2, 4, 2)
-        
+
         self.chk_sqli = QCheckBox("SQLi")
         self.chk_xss = QCheckBox("XSS")
         self.chk_rce = QCheckBox("RCE")
@@ -627,7 +688,7 @@ class ScannerTab(QWidget):
         self.chk_xxe = QCheckBox("XXE")
         self.chk_ssrf = QCheckBox("SSRF")
         self.chk_jwt = QCheckBox("JWT")
-        
+
         checks = [
             (self.chk_sqli, "Critical", 0, 0),
             (self.chk_xss, "Critical", 0, 1),
@@ -642,7 +703,7 @@ class ScannerTab(QWidget):
             (self.chk_ssrf, "Critical", 5, 0),
             (self.chk_jwt, "High", 5, 1),
         ]
-        
+
         for cb, sev, row, col in checks:
             cb.setChecked(True)
             color_map = {
@@ -673,9 +734,9 @@ class ScannerTab(QWidget):
                 }}
             """)
             vuln_grid.addWidget(cb, row, col)
-        
+
         config_layout.addWidget(vuln_group)
-        
+
         # Settings - compact
         settings_group = QGroupBox(_("⚙️ Settings"))
         settings_group.setStyleSheet(f"""
@@ -695,7 +756,7 @@ class ScannerTab(QWidget):
         settings_grid = QGridLayout(settings_group)
         settings_grid.setSpacing(4)
         settings_grid.setContentsMargins(4, 2, 4, 2)
-        
+
         # Timeout
         settings_grid.addWidget(QLabel(_("Timeout:")), 0, 0)
         self.spin_timeout = QSpinBox()
@@ -768,7 +829,9 @@ class ScannerTab(QWidget):
         # ── Controls Bar (Fixed height, no collapse) ──
         ctrl_widget = QWidget()
         ctrl_widget.setFixedHeight(48)
-        ctrl_widget.setStyleSheet(f"background: {ScannerTheme.BG_MID}; border-radius: 8px; padding: 2px;")
+        ctrl_widget.setStyleSheet(
+            f"background: {ScannerTheme.BG_MID}; border-radius: 8px; padding: 2px;"
+        )
         ctrl_layout = QHBoxLayout(ctrl_widget)
         ctrl_layout.setContentsMargins(8, 4, 8, 4)
         ctrl_layout.setSpacing(6)
@@ -811,26 +874,37 @@ class ScannerTab(QWidget):
 
         # Quick attack buttons
         ctrl_layout.addWidget(separator_vertical())
-        
+
         self.btn_quick_sqli = QPushButton("SQLi")
-        self.btn_quick_sqli.setStyleSheet(quick_btn_style(ScannerTheme.HIGH) + "QPushButton { font-size: 10px; padding: 4px 8px; }")
+        self.btn_quick_sqli.setStyleSheet(
+            quick_btn_style(ScannerTheme.HIGH)
+            + "QPushButton { font-size: 10px; padding: 4px 8px; }"
+        )
         self.btn_quick_sqli.clicked.connect(lambda: self._quick_check("sqli"))
         ctrl_layout.addWidget(self.btn_quick_sqli)
-        
+
         self.btn_quick_xss = QPushButton("XSS")
-        self.btn_quick_xss.setStyleSheet(quick_btn_style(ScannerTheme.ORANGE) + "QPushButton { font-size: 10px; padding: 4px 8px; }")
+        self.btn_quick_xss.setStyleSheet(
+            quick_btn_style(ScannerTheme.ORANGE)
+            + "QPushButton { font-size: 10px; padding: 4px 8px; }"
+        )
         self.btn_quick_xss.clicked.connect(lambda: self._quick_check("xss"))
         ctrl_layout.addWidget(self.btn_quick_xss)
-        
+
         self.btn_quick_rce = QPushButton("RCE")
-        self.btn_quick_rce.setStyleSheet(quick_btn_style(ScannerTheme.CRITICAL) + "QPushButton { font-size: 10px; padding: 4px 8px; }")
+        self.btn_quick_rce.setStyleSheet(
+            quick_btn_style(ScannerTheme.CRITICAL)
+            + "QPushButton { font-size: 10px; padding: 4px 8px; }"
+        )
         self.btn_quick_rce.clicked.connect(lambda: self._quick_check("rce"))
         ctrl_layout.addWidget(self.btn_quick_rce)
 
         ctrl_layout.addStretch()
 
         self.scan_status = QLabel("")
-        self.scan_status.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px; font-weight: bold;")
+        self.scan_status.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 11px; font-weight: bold;"
+        )
         ctrl_layout.addWidget(self.scan_status)
 
         self.progress_bar = QProgressBar()
@@ -852,12 +926,14 @@ class ScannerTab(QWidget):
             }}
         """)
         ctrl_layout.addWidget(self.progress_bar)
-        
+
         active_layout.addWidget(ctrl_widget)
 
         # ── Log Output (scrollable, flexible) ──
         log_group = QGroupBox(_("📝 Log"))
-        log_group.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        log_group.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
         log_group.setStyleSheet(f"""
             QGroupBox {{
                 border: 1px solid {ScannerTheme.BORDER};
@@ -875,10 +951,10 @@ class ScannerTab(QWidget):
         log_layout = QVBoxLayout(log_group)
         log_layout.setContentsMargins(4, 4, 4, 4)
         log_layout.setSpacing(2)
-        
+
         # Log toolbar
         log_toolbar = QHBoxLayout()
-        
+
         self.btn_clear_log = QPushButton("🗑️ Clear")
         self.btn_clear_log.setStyleSheet(f"""
             QPushButton {{
@@ -893,14 +969,16 @@ class ScannerTab(QWidget):
         """)
         self.btn_clear_log.clicked.connect(lambda: self.log_text.clear())
         log_toolbar.addWidget(self.btn_clear_log)
-        
+
         log_toolbar.addStretch()
         self.log_count_label = QLabel("0 entries")
-        self.log_count_label.setStyleSheet(f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 10px;")
+        self.log_count_label.setStyleSheet(
+            f"color: {ScannerTheme.TEXT_SECONDARY}; font-size: 10px;"
+        )
         log_toolbar.addWidget(self.log_count_label)
-        
+
         log_layout.addLayout(log_toolbar)
-        
+
         self.log_text = QTextEdit()
         self.log_text.setStyleSheet(f"""
             QTextEdit {{
@@ -916,7 +994,7 @@ class ScannerTab(QWidget):
         """)
         self.log_text.setPlaceholderText(_("Scan output..."))
         log_layout.addWidget(self.log_text)
-        
+
         active_layout.addWidget(log_group, stretch=2)
 
         self.sub_tabs.addTab(active_widget, f"  🚀 {_('Active Scan')}  ")
@@ -967,7 +1045,9 @@ class ScannerTab(QWidget):
         self.table.setItem(row, 5, QTableWidgetItem(finding.get("parameter", "")))
         self.table.setItem(row, 6, QTableWidgetItem(finding.get("confidence", "")))
 
-        self.count_label.setText(_("{count} findings").format(count=self.table.rowCount()))
+        self.count_label.setText(
+            _("{count} findings").format(count=self.table.rowCount())
+        )
         self._update_stats()
 
     def _update_stats(self):
@@ -977,7 +1057,7 @@ class ScannerTab(QWidget):
             sev = finding.get("severity", "Info")
             if sev in counts:
                 counts[sev] += 1
-        
+
         self.badge_critical.setText(f"{counts['Critical']} Critical")
         self.badge_high.setText(f"{counts['High']} High")
         self.badge_medium.setText(f"{counts['Medium']} Medium")
@@ -989,7 +1069,7 @@ class ScannerTab(QWidget):
             self.btn_exploit.setEnabled(False)
             self.btn_send_scanner.setEnabled(False)
             return
-        
+
         f = self.findings_data[row]
         source = f.get("source", "Passive")
         source_color = ScannerTheme.source_color(source)
@@ -1004,52 +1084,52 @@ class ScannerTab(QWidget):
         html = f"""
         <div style='font-family: "Segoe UI", Arial, sans-serif; padding: 10px;'>
             <div style='display: flex; align-items: center; gap: 10px; margin-bottom: 10px;'>
-                <span style='font-size: 28px;'>{'🔥' if sev in ('Critical', 'High') else '⚠️' if sev == 'Medium' else 'ℹ️'}</span>
-                <h2 style='color: {sev_color}; margin: 0; font-size: 20px;'>{f['name']}</h2>
+                <span style='font-size: 28px;'>{"🔥" if sev in ("Critical", "High") else "⚠️" if sev == "Medium" else "ℹ️"}</span>
+                <h2 style='color: {sev_color}; margin: 0; font-size: 20px;'>{f["name"]}</h2>
             </div>
             <div style='display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;'>
                 <span style='background: {source_color}; color: white; padding: 3px 12px; border-radius: 4px; font-size: 12px; font-weight: bold;'>{source}</span>
                 <span style='background: {sev_color}; color: white; padding: 3px 12px; border-radius: 4px; font-size: 12px; font-weight: bold;'>{sev}</span>
-                <span style='background: {ScannerTheme.BG_MID}; color: {ScannerTheme.TEXT_SECONDARY}; padding: 3px 12px; border-radius: 4px; font-size: 12px;'>Confidence: {f.get('confidence', 'N/A')}</span>
+                <span style='background: {ScannerTheme.BG_MID}; color: {ScannerTheme.TEXT_SECONDARY}; padding: 3px 12px; border-radius: 4px; font-size: 12px;'>Confidence: {f.get("confidence", "N/A")}</span>
             </div>
             <hr style='border-color: {ScannerTheme.BORDER}; margin: 12px 0;'>
 
             <table style='width: 100%; border-collapse: collapse;'>
                 <tr>
                     <td style='padding: 6px 0; color: {ScannerTheme.BLUE}; font-weight: bold; width: 100px;'>URL:</td>
-                    <td style='padding: 6px 0; color: {ScannerTheme.TEXT_PRIMARY}; word-break: break-all;'>{f.get('url', 'N/A')}</td>
+                    <td style='padding: 6px 0; color: {ScannerTheme.TEXT_PRIMARY}; word-break: break-all;'>{f.get("url", "N/A")}</td>
                 </tr>
         """
-        
+
         if f.get("parameter"):
             html += f"""
                 <tr>
                     <td style='padding: 6px 0; color: {ScannerTheme.BLUE}; font-weight: bold;'>Parameter:</td>
-                    <td style='padding: 6px 0; color: {ScannerTheme.ORANGE};'>{f['parameter']}</td>
+                    <td style='padding: 6px 0; color: {ScannerTheme.ORANGE};'>{f["parameter"]}</td>
                 </tr>
             """
         if f.get("payload"):
             html += f"""
                 <tr>
                     <td style='padding: 6px 0; color: {ScannerTheme.BLUE}; font-weight: bold;'>Payload:</td>
-                    <td style='padding: 6px 0;'><code style='background: {ScannerTheme.BG_LIGHT}; color: {ScannerTheme.HIGH}; padding: 3px 8px; border-radius: 4px; font-family: Consolas, monospace;'>{self._escape(f['payload'])}</code></td>
+                    <td style='padding: 6px 0;'><code style='background: {ScannerTheme.BG_LIGHT}; color: {ScannerTheme.HIGH}; padding: 3px 8px; border-radius: 4px; font-family: Consolas, monospace;'>{self._escape(f["payload"])}</code></td>
                 </tr>
             """
-        
+
         html += "</table>"
 
         html += f"""
             <h3 style='color: {ScannerTheme.GREEN}; margin-top: 16px; margin-bottom: 8px;'>📖 Description</h3>
             <div style='background: {ScannerTheme.BG_MID}; border-left: 3px solid {ScannerTheme.GREEN}; padding: 10px 14px; border-radius: 4px; color: {ScannerTheme.TEXT_PRIMARY};'>
-                {f.get('description', 'N/A')}
+                {f.get("description", "N/A")}
             </div>
 
             <h3 style='color: {ScannerTheme.MEDIUM}; margin-top: 16px; margin-bottom: 8px;'>🔬 Evidence</h3>
-            <pre style='background: {ScannerTheme.BG_LIGHT}; color: {ScannerTheme.TEXT_PRIMARY}; padding: 12px; border-radius: 6px; border: 1px solid {ScannerTheme.BORDER}; overflow-x: auto; font-family: Consolas, monospace; font-size: 12px;'>{self._escape(f.get('evidence', 'N/A'))}</pre>
+            <pre style='background: {ScannerTheme.BG_LIGHT}; color: {ScannerTheme.TEXT_PRIMARY}; padding: 12px; border-radius: 6px; border: 1px solid {ScannerTheme.BORDER}; overflow-x: auto; font-family: Consolas, monospace; font-size: 12px;'>{self._escape(f.get("evidence", "N/A"))}</pre>
 
             <h3 style='color: {ScannerTheme.CYAN}; margin-top: 16px; margin-bottom: 8px;'>🛡️ Remediation</h3>
             <div style='background: {ScannerTheme.BG_MID}; border-left: 3px solid {ScannerTheme.CYAN}; padding: 10px 14px; border-radius: 4px; color: {ScannerTheme.TEXT_PRIMARY};'>
-                {f.get('remediation', 'N/A')}
+                {f.get("remediation", "N/A")}
             </div>
             
             <div style='margin-top: 16px; padding: 10px; background: {ScannerTheme.BG_MID}; border: 1px dashed {ScannerTheme.ORANGE}; border-radius: 6px;'>
@@ -1065,10 +1145,10 @@ class ScannerTab(QWidget):
         row = self.table.rowAt(pos.y())
         if row < 0 or row >= len(self.findings_data):
             return
-            
+
         finding = self.findings_data[row]
         raw_req = finding.get("raw_request")
-        
+
         menu = QMenu(self)
         menu.setStyleSheet(f"""
             QMenu {{
@@ -1092,55 +1172,63 @@ class ScannerTab(QWidget):
                 margin: 4px 8px;
             }}
         """)
-        
+
         # Exploit action
         exploit_action = QAction("💥 Exploit This Vulnerability", self)
         exploit_action.triggered.connect(lambda: self._open_exploit_dialog_for_row(row))
         menu.addAction(exploit_action)
-        
+
         menu.addSeparator()
-        
+
         send_active = QAction("🔍 Send to Active Scanner", self)
         if not raw_req:
             send_active.setEnabled(False)
         else:
             send_active.triggered.connect(lambda: self._send_finding_to_active(raw_req))
         menu.addAction(send_active)
-        
+
         menu.addSeparator()
-        
+
         # Copy actions
         copy_name = QAction("📋 Copy Vulnerability Name", self)
-        copy_name.triggered.connect(lambda: self._copy_to_clipboard(finding.get('name', '')))
+        copy_name.triggered.connect(
+            lambda: self._copy_to_clipboard(finding.get("name", ""))
+        )
         menu.addAction(copy_name)
-        
+
         copy_url = QAction("📋 Copy URL", self)
-        copy_url.triggered.connect(lambda: self._copy_to_clipboard(finding.get('url', '')))
+        copy_url.triggered.connect(
+            lambda: self._copy_to_clipboard(finding.get("url", ""))
+        )
         menu.addAction(copy_url)
-        
+
         copy_payload = QAction("📋 Copy Payload", self)
-        copy_payload.triggered.connect(lambda: self._copy_to_clipboard(finding.get('payload', '')))
+        copy_payload.triggered.connect(
+            lambda: self._copy_to_clipboard(finding.get("payload", ""))
+        )
         menu.addAction(copy_payload)
-        
+
         menu.addSeparator()
-        
+
         # Export actions
         export_json = QAction("📊 Export as JSON", self)
-        export_json.triggered.connect(lambda: self._export_single_finding(finding, 'json'))
+        export_json.triggered.connect(
+            lambda: self._export_single_finding(finding, "json")
+        )
         menu.addAction(export_json)
-        
+
         menu.exec(self.table.viewport().mapToGlobal(pos))
-    
+
     def _copy_to_clipboard(self, text):
-        if hasattr(self.parent().parent(), 'clipboard'):
+        if hasattr(self.parent().parent(), "clipboard"):
             self.parent().parent().clipboard().setText(text)
-    
+
     def _open_exploit_dialog_for_row(self, row):
         if row < 0 or row >= len(self.findings_data):
             return
         finding = self.findings_data[row]
         self._open_exploit_dialog(finding)
-    
+
     def _open_exploit_dialog(self, finding=None):
         if finding is None:
             # Use current selected finding
@@ -1148,35 +1236,30 @@ class ScannerTab(QWidget):
             if row < 0 or row >= len(self.findings_data):
                 return
             finding = self.findings_data[row]
-        
+
         dialog = ExploitDialog(finding, self)
         result = dialog.exec()
-        
+
         if result == QDialog.DialogCode.Accepted and dialog.selected_exploit:
             # Launch exploit
-            payloads = dialog.selected_exploit_data.get('payloads', [])
+            payloads = dialog.selected_exploit_data.get("payloads", [])
             formatted = [
                 ExploitationEngine.format_payload(
                     p,
                     collaborator=dialog.collab_input.text(),
                     ip=dialog.ip_input.text(),
-                    port=dialog.port_input.text()
-                ) for p in payloads
+                    port=dialog.port_input.text(),
+                )
+                for p in payloads
             ]
-            
-            exploit_info = {
-                "vuln_type": finding.get('name', ''),
-                "exploit": dialog.selected_exploit,
-                "payloads": formatted,
-                "target_url": finding.get('url', ''),
-                "parameter": finding.get('parameter', ''),
-            }
-            
+
             # Show payload in log and detail
             msg = QMessageBox(self)
             msg.setWindowTitle("💥 Exploit Ready")
             msg.setText(f"Exploit prepared for: {finding.get('name', 'Unknown')}")
-            msg.setInformativeText(f"Payloads have been copied. Use 'Send to Active Scanner' to execute.\n\nFirst payload:\n{formatted[0][:200] if formatted else 'None'}")
+            msg.setInformativeText(
+                f"Payloads have been copied. Use 'Send to Active Scanner' to execute.\n\nFirst payload:\n{formatted[0][:200] if formatted else 'None'}"
+            )
             msg.setDetailedText("\n---\n".join(formatted))
             msg.setStyleSheet(f"""
                 QMessageBox {{
@@ -1193,7 +1276,7 @@ class ScannerTab(QWidget):
                 }}
             """)
             msg.exec()
-    
+
     def _send_selected_to_active(self):
         """Send the currently selected finding's raw request to active scanner."""
         row = self.table.currentRow()
@@ -1208,12 +1291,14 @@ class ScannerTab(QWidget):
         self.load_request_for_scan(raw_req)
 
     def _escape(self, text):
-        return str(text).replace('<', '<').replace('>', '>')
+        return str(text).replace("<", "<").replace(">", ">")
 
     def _filter_table(self):
         severity = self.severity_filter.currentText()
         source = self.source_filter.currentText()
-        search = self.search_filter.text().lower() if hasattr(self, 'search_filter') else ""
+        search = (
+            self.search_filter.text().lower() if hasattr(self, "search_filter") else ""
+        )
 
         for row in range(self.table.rowCount()):
             show = True
@@ -1273,7 +1358,7 @@ class ScannerTab(QWidget):
         self.chk_xxe.setChecked(False)
         self.chk_ssrf.setChecked(False)
         self.chk_jwt.setChecked(False)
-        
+
         # Start scan automatically
         self._start_active_scan()
 
@@ -1281,7 +1366,9 @@ class ScannerTab(QWidget):
         raw = self.active_req_text.toPlainText().strip()
         if not raw:
             self.scan_status.setText(_("❌ Please provide a request to scan"))
-            self.scan_status.setStyleSheet(f"color: {ScannerTheme.HIGH}; font-weight: bold;")
+            self.scan_status.setStyleSheet(
+                f"color: {ScannerTheme.HIGH}; font-weight: bold;"
+            )
             return
 
         config = {
@@ -1307,7 +1394,9 @@ class ScannerTab(QWidget):
         self.btn_start_scan.setEnabled(False)
         self.btn_stop_scan.setEnabled(True)
         self.scan_status.setText(_("🔄 Scanning..."))
-        self.scan_status.setStyleSheet(f"color: {ScannerTheme.MEDIUM}; font-weight: bold;")
+        self.scan_status.setStyleSheet(
+            f"color: {ScannerTheme.MEDIUM}; font-weight: bold;"
+        )
 
         self.active_worker = ActiveScanWorker(raw, config)
         self.active_worker.signals.log.connect(self._on_scan_log)
@@ -1322,7 +1411,7 @@ class ScannerTab(QWidget):
             self.active_worker.cancel()
             self._cleanup_active_worker()
             self.scan_status.setText(_("⏹️ Scan stopped"))
-    
+
     def _cleanup_active_worker(self):
         """Clean up the active scan worker thread safely."""
         if self.active_worker:
@@ -1337,10 +1426,10 @@ class ScannerTab(QWidget):
     def _on_scan_log(self, msg):
         self._log_count += 1
         self.log_count_label.setText(f"{self._log_count} entries")
-        
+
         cursor = self.log_text.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.Start)
-        
+
         # Colorize log messages
         if "FOUND" in msg or "🔴" in msg:
             formatted = f'<span style="color: {ScannerTheme.HIGH};">{msg}</span>'
@@ -1353,11 +1442,13 @@ class ScannerTab(QWidget):
         elif "Baseline" in msg:
             formatted = f'<span style="color: {ScannerTheme.MEDIUM};">{msg}</span>'
         else:
-            formatted = f'<span style="color: {ScannerTheme.TEXT_SECONDARY};">{msg}</span>'
-        
+            formatted = (
+                f'<span style="color: {ScannerTheme.TEXT_SECONDARY};">{msg}</span>'
+            )
+
         cursor.insertHtml(f"{formatted}<br>")
         self.log_text.setTextCursor(cursor)
-        
+
         # Auto-scroll to top
         sb = self.log_text.verticalScrollBar()
         sb.setValue(sb.minimum())
@@ -1380,7 +1471,7 @@ class ScannerTab(QWidget):
         pct = int((current / total) * 100) if total > 0 else 0
         self.progress_bar.setMaximum(total)
         self.progress_bar.setValue(current)
-        
+
         # Color progress based on percentage
         if pct < 50:
             color = ScannerTheme.BLUE
@@ -1388,14 +1479,16 @@ class ScannerTab(QWidget):
             color = ScannerTheme.MEDIUM
         else:
             color = ScannerTheme.GREEN
-            
+
         self.scan_status.setText(f"{stage}: {current}/{total} ({pct}%)")
         self.scan_status.setStyleSheet(f"color: {color}; font-weight: bold;")
 
     def _on_scan_error(self, msg):
         self._on_scan_log(f"❌ ERROR: {msg}")
         self.scan_status.setText(f"Error: {msg}")
-        self.scan_status.setStyleSheet(f"color: {ScannerTheme.HIGH}; font-weight: bold;")
+        self.scan_status.setStyleSheet(
+            f"color: {ScannerTheme.HIGH}; font-weight: bold;"
+        )
 
     def _on_scan_finished(self, count):
         self.btn_start_scan.setEnabled(True)
@@ -1403,17 +1496,25 @@ class ScannerTab(QWidget):
         self.progress_bar.setValue(self.progress_bar.maximum())
 
         if count > 0:
-            self.scan_status.setText(_("✅ Scan complete — {count} vulnerabilities found!").format(count=count))
-            self.scan_status.setStyleSheet(f"color: {ScannerTheme.HIGH}; font-weight: bold; font-size: 14px;")
+            self.scan_status.setText(
+                _("✅ Scan complete — {count} vulnerabilities found!").format(
+                    count=count
+                )
+            )
+            self.scan_status.setStyleSheet(
+                f"color: {ScannerTheme.HIGH}; font-weight: bold; font-size: 14px;"
+            )
             # Switch to findings tab to show results
             self.sub_tabs.setCurrentIndex(0)
         else:
             self.scan_status.setText(_("✅ Scan complete — No vulnerabilities found"))
-            self.scan_status.setStyleSheet(f"color: {ScannerTheme.GREEN}; font-weight: bold; font-size: 14px;")
-        
-        self._on_scan_log(f"\n{'═'*50}")
+            self.scan_status.setStyleSheet(
+                f"color: {ScannerTheme.GREEN}; font-weight: bold; font-size: 14px;"
+            )
+
+        self._on_scan_log(f"\n{'═' * 50}")
         self._on_scan_log(f"✅ Scan finished — {count} vulnerabilities found")
-        self._on_scan_log(f"{'═'*50}")
+        self._on_scan_log(f"{'═' * 50}")
 
     # ═══════════════ REPORT EXPORT ═══════════════
 
@@ -1423,7 +1524,7 @@ class ScannerTab(QWidget):
             QMessageBox.information(
                 self,
                 _("Export Report"),
-                _("No findings to export. Run a scan first to generate findings.")
+                _("No findings to export. Run a scan first to generate findings."),
             )
             return
 
@@ -1432,13 +1533,16 @@ class ScannerTab(QWidget):
             target = "cloudixsai_proxy_scan"
 
         from datetime import datetime
-        default_name = f"cloudixsai_proxy_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
+
+        default_name = (
+            f"cloudixsai_proxy_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.html"
+        )
 
         file_path, selected_filter = QFileDialog.getSaveFileName(
             self,
             _("Save Scan Report"),
             default_name,
-            "HTML Report (*.html);;JSON Report (*.json);;SARIF Report (*.sarif);;Text Report (*.txt)"
+            "HTML Report (*.html);;JSON Report (*.json);;SARIF Report (*.sarif);;Text Report (*.txt)",
         )
 
         if not file_path:
@@ -1454,57 +1558,65 @@ class ScannerTab(QWidget):
             try:
                 os.makedirs(parent_dir, exist_ok=True)
             except Exception as e:
-                QMessageBox.critical(self, _("Export Error"), _("Cannot create directory: {error}").format(error=str(e)))
+                QMessageBox.critical(
+                    self,
+                    _("Export Error"),
+                    _("Cannot create directory: {error}").format(error=str(e)),
+                )
                 return
 
         try:
             from core.report_engine import ReportEngine
+
             report_engine = ReportEngine(scan_target=target, tool_version="2.0.0")
             saved_path = report_engine.generate(
-                self.findings_data,
-                output_format=ext,
-                output_path=file_path
+                self.findings_data, output_format=ext, output_path=file_path
             )
 
             QMessageBox.information(
                 self,
                 _("Report Exported"),
-                _("✅ Report saved successfully!\n\n{path}\n\nYou can open this file in your browser to view the results.").format(path=saved_path)
+                _(
+                    "✅ Report saved successfully!\n\n{path}\n\nYou can open this file in your browser to view the results."
+                ).format(path=saved_path),
             )
         except Exception as e:
             import traceback
+
             error_detail = traceback.format_exc()
             QMessageBox.critical(
                 self,
                 _("Export Error"),
-                _("Failed to export report.\n\nError: {error}\n\nDetails:\n{detail}").format(
+                _(
+                    "Failed to export report.\n\nError: {error}\n\nDetails:\n{detail}"
+                ).format(
                     error=str(e),
-                    detail=error_detail[:500] if error_detail else "No details"
-                )
+                    detail=error_detail[:500] if error_detail else "No details",
+                ),
             )
-    
-    def _export_single_finding(self, finding, fmt='json'):
+
+    def _export_single_finding(self, finding, fmt="json"):
         """Export a single finding to file."""
         from datetime import datetime
+
         default_name = f"finding_{datetime.now().strftime('%Y%m%d_%H%M%S')}.{fmt}"
-        
-        file_path, _ = QFileDialog.getSaveFileName(
-            self,
-            _("Export Finding"),
-            default_name,
-            f"*.{fmt}"
-        )
-        
+
+        file_path = QFileDialog.getSaveFileName(
+            self, _("Export Finding"), default_name, f"*.{fmt}"
+        )[0]
+
         if not file_path:
             return
-        
+
         try:
-            with open(file_path, 'w', encoding='utf-8') as f:
-                if fmt == 'json':
+            with open(file_path, "w", encoding="utf-8") as f:
+                if fmt == "json":
                     json.dump(finding, f, indent=2, default=str)
                 else:
                     f.write(str(finding))
-            
-            QMessageBox.information(self, _("Exported"), f"Finding exported to {file_path}")
+
+            QMessageBox.information(
+                self, _("Exported"), f"Finding exported to {file_path}"
+            )
         except Exception as e:
             QMessageBox.critical(self, _("Export Error"), str(e))

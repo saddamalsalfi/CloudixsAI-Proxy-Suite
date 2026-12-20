@@ -6,18 +6,67 @@ import os
 import re
 from typing import Any
 
-
 PROVIDER_SPECS = [
-    {"provider_name": "OpenAI", "api_key_env": "OPENAI_API_KEY", "base_url_env": "OPENAI_API_BASE", "default_base_url": ""},
-    {"provider_name": "Anthropic", "api_key_env": "ANTHROPIC_API_KEY", "base_url_env": "ANTHROPIC_API_BASE", "default_base_url": ""},
-    {"provider_name": "Google Gemini", "api_key_env": "GEMINI_API_KEY", "base_url_env": "GEMINI_API_BASE", "default_base_url": "https://generativelanguage.googleapis.com/v1beta/openai/"},
-    {"provider_name": "Groq", "api_key_env": "GROQ_API_KEY", "base_url_env": "GROQ_API_BASE", "default_base_url": ""},
-    {"provider_name": "Together AI", "api_key_env": "TOGETHERAI_API_KEY", "base_url_env": "TOGETHERAI_API_BASE", "default_base_url": ""},
-    {"provider_name": "DeepSeek", "api_key_env": "DEEPSEEK_API_KEY", "base_url_env": "DEEPSEEK_API_BASE", "default_base_url": ""},
-    {"provider_name": "Cohere", "api_key_env": "COHERE_API_KEY", "base_url_env": "COHERE_API_BASE", "default_base_url": ""},
-    {"provider_name": "Perplexity", "api_key_env": "PERPLEXITY_API_KEY", "base_url_env": "PERPLEXITY_API_BASE", "default_base_url": ""},
-    {"provider_name": "Mistral", "api_key_env": "MISTRAL_API_KEY", "base_url_env": "MISTRAL_API_BASE", "default_base_url": ""},
-    {"provider_name": "Qwen (Alibaba)", "api_key_env": "QWEN_API_KEY", "base_url_env": "QWEN_API_BASE", "default_base_url": ""},
+    {
+        "provider_name": "OpenAI",
+        "api_key_env": "OPENAI_API_KEY",
+        "base_url_env": "OPENAI_API_BASE",
+        "default_base_url": "",
+    },
+    {
+        "provider_name": "Anthropic",
+        "api_key_env": "ANTHROPIC_API_KEY",
+        "base_url_env": "ANTHROPIC_API_BASE",
+        "default_base_url": "",
+    },
+    {
+        "provider_name": "Google Gemini",
+        "api_key_env": "GEMINI_API_KEY",
+        "base_url_env": "GEMINI_API_BASE",
+        "default_base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+    },
+    {
+        "provider_name": "Groq",
+        "api_key_env": "GROQ_API_KEY",
+        "base_url_env": "GROQ_API_BASE",
+        "default_base_url": "",
+    },
+    {
+        "provider_name": "Together AI",
+        "api_key_env": "TOGETHERAI_API_KEY",
+        "base_url_env": "TOGETHERAI_API_BASE",
+        "default_base_url": "",
+    },
+    {
+        "provider_name": "DeepSeek",
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "base_url_env": "DEEPSEEK_API_BASE",
+        "default_base_url": "",
+    },
+    {
+        "provider_name": "Cohere",
+        "api_key_env": "COHERE_API_KEY",
+        "base_url_env": "COHERE_API_BASE",
+        "default_base_url": "",
+    },
+    {
+        "provider_name": "Perplexity",
+        "api_key_env": "PERPLEXITY_API_KEY",
+        "base_url_env": "PERPLEXITY_API_BASE",
+        "default_base_url": "",
+    },
+    {
+        "provider_name": "Mistral",
+        "api_key_env": "MISTRAL_API_KEY",
+        "base_url_env": "MISTRAL_API_BASE",
+        "default_base_url": "",
+    },
+    {
+        "provider_name": "Qwen (Alibaba)",
+        "api_key_env": "QWEN_API_KEY",
+        "base_url_env": "QWEN_API_BASE",
+        "default_base_url": "",
+    },
     {
         "provider_name": "ZAI GLM",
         "api_key_id_env": "ZAI_GLM_API_KEY_ID",
@@ -25,12 +74,24 @@ PROVIDER_SPECS = [
         "base_url_env": "ZAI_GLM_API_BASE",
         "default_base_url": "https://api.z.ai/api/paas/v4",
     },
-    {"provider_name": "Ollama", "api_key_env": "", "base_url_env": "OLLAMA_API_BASE", "default_base_url": "http://localhost:11434"},
-    {"provider_name": "OpenRouter", "api_key_env": "OPENROUTER_API_KEY", "base_url_env": "OPENROUTER_API_BASE", "default_base_url": "https://openrouter.ai/api/v1"},
+    {
+        "provider_name": "Ollama",
+        "api_key_env": "",
+        "base_url_env": "OLLAMA_API_BASE",
+        "default_base_url": "http://localhost:11434",
+    },
+    {
+        "provider_name": "OpenRouter",
+        "api_key_env": "OPENROUTER_API_KEY",
+        "base_url_env": "OPENROUTER_API_BASE",
+        "default_base_url": "https://openrouter.ai/api/v1",
+    },
 ]
 
 
-def _provider_spec_by_name(provider_name: str) -> tuple[int, dict[str, Any]] | tuple[None, None]:
+def _provider_spec_by_name(
+    provider_name: str,
+) -> tuple[int, dict[str, Any]] | tuple[None, None]:
     for idx, spec in enumerate(PROVIDER_SPECS, start=1):
         if spec["provider_name"] == provider_name:
             return idx, spec
@@ -46,9 +107,11 @@ def get_env_file_path() -> str:
 
 def _normalize_value(value: str) -> str:
     value = (value or "").strip()
-    if (value.startswith('"') and value.endswith('"')) or (value.startswith("'") and value.endswith("'")):
+    if (value.startswith('"') and value.endswith('"')) or (
+        value.startswith("'") and value.endswith("'")
+    ):
         value = value[1:-1]
-    if re.match(r"^your_[a-z0-9_]+_here$", value, re.I):
+    if re.match(r"^your_[a-z0-9_]+_here$", value, re.IGNORECASE):
         return ""
     return value
 
@@ -118,14 +181,22 @@ def get_ai_provider_configs(env_path: str | None = None) -> list[dict[str, Any]]
                 "base_url_env_name": base_url_env,
                 "api_key": env_map.get(api_key_env, "") if api_key_env else "",
                 "api_key_id": env_map.get(api_key_id_env, "") if api_key_id_env else "",
-                "base_url": env_map.get(base_url_env, spec.get("default_base_url", "")) if base_url_env else spec.get("default_base_url", ""),
+                "base_url": env_map.get(base_url_env, spec.get("default_base_url", ""))
+                if base_url_env
+                else spec.get("default_base_url", ""),
                 "default_base_url": spec.get("default_base_url", ""),
             }
         )
     return providers
 
 
-def update_ai_provider_config(provider_id: int, api_key: str, base_url: str = "", api_key_id: str = "", env_path: str | None = None) -> None:
+def update_ai_provider_config(
+    provider_id: int,
+    api_key: str,
+    base_url: str = "",
+    api_key_id: str = "",
+    env_path: str | None = None,
+) -> None:
     spec = PROVIDER_SPECS[provider_id - 1]
     updates: dict[str, str] = {}
 
@@ -143,7 +214,9 @@ def update_ai_provider_config(provider_id: int, api_key: str, base_url: str = ""
     _write_env_updates(updates, env_path=env_path)
 
 
-def merge_legacy_ai_records(records: list[dict[str, Any]], env_path: str | None = None) -> None:
+def merge_legacy_ai_records(
+    records: list[dict[str, Any]], env_path: str | None = None
+) -> None:
     if not records:
         return
 
@@ -164,7 +237,9 @@ def merge_legacy_ai_records(records: list[dict[str, Any]], env_path: str | None 
         api_key_id_env = spec.get("api_key_id_env", "")
 
         api_key = _normalize_value(str(record.get("api_key", "")))
-        base_url = _normalize_value(str(record.get("base_url", spec.get("default_base_url", ""))))
+        base_url = _normalize_value(
+            str(record.get("base_url", spec.get("default_base_url", "")))
+        )
         api_key_id = _normalize_value(str(record.get("api_key_id", "")))
 
         if api_key_env and api_key and not current.get(api_key_env):
@@ -203,11 +278,15 @@ def normalize_model_id(model_id: str) -> str:
     return normalized
 
 
-def get_model_provider_overrides(model_id: str, keys: list[dict[str, Any]]) -> dict[str, Any]:
+def get_model_provider_overrides(
+    model_id: str, keys: list[dict[str, Any]]
+) -> dict[str, Any]:
     normalized_model_id = normalize_model_id(model_id)
 
     if normalized_model_id.startswith("gemini/"):
-        gemini_key = next((k for k in keys if k["provider_name"] == "Google Gemini"), None)
+        gemini_key = next(
+            (k for k in keys if k["provider_name"] == "Google Gemini"), None
+        )
         if gemini_key and gemini_key.get("api_key") and gemini_key.get("base_url"):
             return {
                 "model": "openai/" + normalized_model_id.split("/", 1)[-1],
@@ -216,7 +295,9 @@ def get_model_provider_overrides(model_id: str, keys: list[dict[str, Any]]) -> d
             }
 
     if normalized_model_id.startswith("qwen/"):
-        qwen_key = next((k for k in keys if k["provider_name"] == "Qwen (Alibaba)"), None)
+        qwen_key = next(
+            (k for k in keys if k["provider_name"] == "Qwen (Alibaba)"), None
+        )
         if qwen_key and qwen_key.get("api_key") and qwen_key.get("base_url"):
             return {
                 "model": "openai/" + normalized_model_id.split("/", 1)[-1],
@@ -257,9 +338,24 @@ def detect_model_provider(model_id: str) -> str:
         return "DeepSeek"
     if normalized.startswith(("perplexity/", "sonar")):
         return "Perplexity"
-    if normalized.startswith(("mistral", "mistral/", "ministral", "codestral", "pixtral")):
+    if normalized.startswith(
+        ("mistral", "mistral/", "ministral", "codestral", "pixtral")
+    ):
         return "Mistral"
-    if normalized.startswith(("openai/", "gpt-", "chatgpt", "o1", "o3", "o4", "dall-e", "whisper-", "tts-", "text-embedding")):
+    if normalized.startswith(
+        (
+            "openai/",
+            "gpt-",
+            "chatgpt",
+            "o1",
+            "o3",
+            "o4",
+            "dall-e",
+            "whisper-",
+            "tts-",
+            "text-embedding",
+        )
+    ):
         return "OpenAI"
     return "Unknown"
 
@@ -267,10 +363,14 @@ def detect_model_provider(model_id: str) -> str:
 def _has_provider_key(keys: list[dict[str, Any]] | None, provider_name: str) -> bool:
     if not keys:
         return False
-    return any(k.get("provider_name") == provider_name and k.get("api_key") for k in keys)
+    return any(
+        k.get("provider_name") == provider_name and k.get("api_key") for k in keys
+    )
 
 
-def _get_openrouter_model_hint(model_id: str, keys: list[dict[str, Any]] | None, provider_name: str) -> str:
+def _get_openrouter_model_hint(
+    model_id: str, keys: list[dict[str, Any]] | None, provider_name: str
+) -> str:
     if provider_name != "OpenAI" or not _has_provider_key(keys, "OpenRouter"):
         return ""
 
@@ -291,7 +391,9 @@ def _get_openrouter_model_hint(model_id: str, keys: list[dict[str, Any]] | None,
     )
 
 
-def format_ai_provider_error(error: Exception | str, model_id: str = "", keys: list[dict[str, Any]] | None = None) -> str:
+def format_ai_provider_error(
+    error: Exception | str, model_id: str = "", keys: list[dict[str, Any]] | None = None
+) -> str:
     text = str(error)
     lowered = text.lower()
     provider_name = detect_model_provider(model_id)
