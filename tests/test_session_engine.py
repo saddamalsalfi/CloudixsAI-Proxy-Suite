@@ -1,5 +1,7 @@
 """Tests for core/session_engine.py and core/session_utils.py"""
 
+import threading
+
 from core.session_engine import SessionEngine
 from core.session_utils import (
     extract_with_regex,
@@ -100,7 +102,7 @@ class TestSessionEngine:
     def setup_method(self):
         # Reset singleton between tests
         SessionEngine._instance = None
-        SessionEngine._lock = type(SessionEngine._lock)()
+        SessionEngine._lock = threading.Lock()
         self.engine = SessionEngine()
 
     def test_add_rule(self):
